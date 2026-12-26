@@ -53,7 +53,11 @@ export function guideScores(bundle: SeedBundle, heroId: string, base: number) {
 // champion also releases its lookup table. No JS object crosses the ABI.
 const indices = new WeakMap<MayhemObservations, Map<string, Candidate[]>>()
 function index(data: MayhemObservations) {
-  const cached = indices.get(data)
+  // Snapshots read from a verified pack are immutable. Editors, test
+  // fixtures and live refreshes can replace tables on a mutable object.
+  // Such input is intentionally never retained across evaluations.
+  const stable = Object.isFrozen(data)
+  const cached = stable ? indices.get(data) : undefined
   if (cached) return cached
   const table = new Map<string, Candidate[]>()
   function append(rows: ComboObservation[], singles: Observation[], source: Sample['source']) {
@@ -77,7 +81,21 @@ function index(data: MayhemObservations) {
   } else append(data.pairs, data.overall, 'ARAMKit')
   if (data.resg) append(data.resg.pairs, data.resg.singles, 'ResG')
   append(data.trios, data.trioSingles, 'ARAMGG')
-  indices.set(data,table)
+  if (stable) {
+    // The verified pack is never mutated in place. Seal only arrays that
+    // back this lazy index, avoiding work for browse-only champions.
+    for(const rows of [data.pairs,data.overall,data.recentPairSingles,
+      data.resg?.pairs,data.resg?.singles,data.trios,data.trioSingles]){
+      if(!rows || Object.isFrozen(rows)) continue
+      for(const row of rows) {
+        if(Array.isArray(row[0])) Object.freeze(row[0])
+        Object.freeze(row)
+      }
+      Object.freeze(rows)
+    }
+    if(data.resg) Object.freeze(data.resg)
+    indices.set(data,table)
+  }
   return table
 }
 export function jointScores(data: MayhemObservations, id: string, partners: readonly { id:string }[]) {

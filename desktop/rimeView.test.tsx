@@ -17,7 +17,8 @@ it('separates an exact small triple from equipment without arrows or ordering cl
   const html=renderToStaticMarkup(<FormationPanel data={data} selected={['1373','1068']}
     augments={seed.augments} items={seed.items}/>)
   for(const label of ['完整三卡','小样本','405','77.53%','残疫','帝国指令','44.34%','先后未知','分开统计']) expect(html).toContain(label)
-  expect(html).not.toContain('hb-order-icon')
+  expect(html).toContain('lucide-plus')
+  expect(html).not.toContain('lucide-chevron-right')
   expect(renderToStaticMarkup(<FormationPanel data={data} selected={['2087','1206']}
     augments={seed.augments} items={seed.items}/>)).toBe('')
 })

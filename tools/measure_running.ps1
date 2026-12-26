@@ -9,13 +9,13 @@ param(
 $ErrorActionPreference = 'Stop'
 
 function Read-RimeProcesses {
-    $filter = "Name='RimeDraft.exe' OR Name='hexbuddy-ocr.exe' OR Name LIKE 'RimeDraft-Portable-%.exe'"
+    $filter = "Name='RimeDraft.exe' OR Name='rimedraft-ocr.exe' OR Name LIKE 'RimeDraft-Portable-%.exe'"
     $fields = 'Name','ProcessId','ParentProcessId','CreationDate','KernelModeTime','UserModeTime','PrivatePageCount','WorkingSetSize'
     $list = @(Get-CimInstance -ClassName Win32_Process -Filter $filter -Property $fields)
     $appIds = @($list | Where-Object { $_.Name -eq 'RimeDraft.exe' } | ForEach-Object { $_.ProcessId })
     foreach ($entry in $list) {
-        if ($entry.Name -eq 'hexbuddy-ocr.exe' -and $appIds -notcontains $entry.ParentProcessId) { continue }
-        $part = if ($entry.Name -eq 'hexbuddy-ocr.exe') { 'OCR' }
+        if ($entry.Name -eq 'rimedraft-ocr.exe' -and $appIds -notcontains $entry.ParentProcessId) { continue }
+        $part = if ($entry.Name -eq 'rimedraft-ocr.exe') { 'OCR' }
             elseif ($entry.Name -like 'RimeDraft-Portable-*') { 'Launcher' }
             elseif ($appIds -contains $entry.ParentProcessId) { 'Electron child' }
             else { 'Host' }

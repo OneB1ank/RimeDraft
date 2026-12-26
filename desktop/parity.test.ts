@@ -69,3 +69,21 @@ it('isolates the fresh pair prior from earlier pairs and stage baselines',()=>{
   expect(joint(bundle,'22','1',[{id:'2'}])?.points).toBeLessThan(0)
   expect(joint(bundle,'22','1',[{id:'3'}])?.points).toBeGreaterThan(0)
 })
+
+it('invalidates mutable cohorts and reuses only complete immutable snapshots',async()=>{
+  const {jointScores}=await import('../src/main/data/rustCore')
+  const data={overall:[['1',1000,.4],['2',1000,.45]],pairs:[[['1','2'],2500,.57]],
+    trioSingles:[],trios:[]} as unknown as MayhemObservations
+  const choose=()=>jointScores(data,'1',[{id:'2'}])
+  expect(choose()?.points).toBeGreaterThan(0)
+  data.overall[1][2]=.72
+  expect(choose()?.points).toBeLessThan(0)
+  data.pairs[0]=[['1','3'],500,.55]
+  expect(choose()).toBeUndefined()
+  data.pairs=[[['1','2'],3800,.59]]
+  Object.freeze(data)
+  expect(choose()?.sample.games).toBe(3800)
+  expect(Object.isFrozen(data.pairs[0][0])).toBe(true)
+  expect(Object.isFrozen(data.overall[1])).toBe(true)
+  expect(choose()?.points).toBeLessThan(0)
+})
