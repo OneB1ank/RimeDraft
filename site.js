@@ -4,7 +4,9 @@ const one = (selector, root = document) => root.querySelector(selector);
 const all = (selector, root = document) => [...root.querySelectorAll(selector)];
 const toggle = one('#toggle');
 const menu = one('#nav');
-const isSmall = matchMedia('(max-width: 760px)');
+const isSmall = matchMedia('(max-width: 880px)');
+const bar = one('.topbar');
+bar.classList.add('enhanced');
 const navLinks = all('a', menu);
 
 function setMenu(isOpen) {
@@ -35,18 +37,79 @@ document.addEventListener('focusin', event => {
   if (!event.target.closest('.bar')) setMenu(false);
 });
 
-const sections = navLinks.map(link => one(link.hash));
+const sectionLinks = [...navLinks, one('.tools .small')];
+const sections = sectionLinks.map(link => one(link.hash));
+let currentSection;
+function activeSection(marker) {
+  if (scrollY + innerHeight >= document.documentElement.scrollHeight - 2) return one('#faq');
+  return sections.reduce((nearest, section) => {
+    const top = section.getBoundingClientRect().top;
+    return top <= marker && top > nearest.getBoundingClientRect().top ? section : nearest;
+  }, document.body);
+}
 function highlightSection() {
-  const marker = one('.topbar').offsetHeight + 85;
-  const atEnd = scrollY + innerHeight >= document.documentElement.scrollHeight - 2;
-  const index = atEnd ? sections.length - 1 : sections.findLastIndex(s => s.getBoundingClientRect().top <= marker);
-  navLinks.forEach((link, i) => {
-    if (i === index) link.setAttribute('aria-current', 'location');
+  bar.classList.toggle('solid', scrollY > 25);
+  const section = activeSection(bar.offsetHeight + 90);
+  if (section === currentSection) return;
+  currentSection = section;
+  sectionLinks.forEach((link, i) => {
+    if (sections[i] === section) link.setAttribute('aria-current', 'location');
     else link.removeAttribute('aria-current');
   });
 }
 addEventListener('scroll', highlightSection, { passive: true });
 addEventListener('resize', highlightSection);
+
+// Each scene carries its own example and gallery link. Rotation is always user-initiated.
+const hero = one('.hero');
+const scenes = all('.portraits button');
+const descriptions = {
+  ashe: one('.lead').textContent,
+  fate: '锁定英雄后，查核心出装和各品阶强化。',
+  ornn: '回到泉水，按手里的金币和散件看出装。'
+};
+let activeScene = 0;
+function selectScene(index) {
+  activeScene = (index + scenes.length) % scenes.length;
+  const selected = scenes[activeScene];
+  const key = selected.dataset.scene;
+  hero.dataset.scene = key;
+  scenes.forEach(button => button.setAttribute('aria-pressed', String(button === selected)));
+  one('.lead').textContent = descriptions[key];
+  one('#tour').href = '#' + selected.dataset.demo;
+  showPanel(document.getElementById(selected.dataset.demo));
+  one('.counter b').textContent = String(activeScene + 1).padStart(2, '0');
+  one('.counter').style.setProperty('--progress', (activeScene + 1) / scenes.length * 100 + '%');
+}
+one('.chooser').hidden = false;
+all('.backdrop').forEach(image => { image.hidden = false; });
+scenes.forEach((button, index) => {
+  button.addEventListener('click', () => selectScene(index));
+  button.addEventListener('keydown', event => {
+    if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+    event.preventDefault();
+    const dest = {ArrowLeft: index - 1, ArrowRight: index + 1, Home: 0, End: scenes.length - 1};
+    selectScene(dest[event.key]);
+    scenes[activeScene].focus({ preventScroll: true });
+  });
+});
+one('.switch-next').addEventListener('click', () => selectScene(activeScene + 1));
+
+function onSwipe(element, handler) {
+  let start;
+  element.addEventListener('touchstart', event => {
+    start = event.touches.length === 1 ? event.touches[0] : null;
+  }, { passive: true });
+  element.addEventListener('touchcancel', () => { start = null; }, { passive: true });
+  element.addEventListener('touchend', event => {
+    if (!start || window.visualViewport?.scale > 1) return;
+    const dx = event.changedTouches[0].clientX - start.clientX;
+    const dy = event.changedTouches[0].clientY - start.clientY;
+    if (Math.abs(dx) > 55 && Math.abs(dx) > 2 * Math.abs(dy)) handler(dx < 0 ? 1 : -1);
+    start = null;
+  }, { passive: true });
+}
+onSwipe(hero, delta => selectScene(activeScene + delta));
 
 // The links still lead to readable sections and full-resolution images without JS.
 const gallery = one('#preview');
@@ -54,7 +117,6 @@ const tabs = all('.tabs a');
 const panels = tabs.map(tab => one(tab.hash));
 const shots = all('.shot');
 const viewer = one('#viewer');
-const explain = one('#explain');
 const canShow = typeof viewer.showModal === 'function';
 const selectedShot = new Map();
 one('.tabs').setAttribute('role', 'tablist');
@@ -126,6 +188,8 @@ function reveal(id) {
     if (target.matches('.shot')) showShot(panel, target);
   }
   (panel ? gallery : target).scrollIntoView({ block: 'start' });
+  if (panel) tabs[panels.indexOf(panel)].focus({ preventScroll: true });
+  if (target.matches('details')) one('summary', target).focus({ preventScroll: true });
 }
 
 showPanel(panels[0]);
@@ -135,10 +199,8 @@ document.addEventListener('click', event => {
   if (!link) return;
   const target = document.getElementById(link.hash.slice(1));
   if (!target) return;
-  if (target.matches('details')) target.open = true;
   if (target.matches('.scene, .shot, details')) {
     event.preventDefault();
-    if (explain.open) explain.close();
     if (location.hash !== link.hash) history.pushState(null, '', link.hash);
     reveal(target.id);
   }
@@ -236,64 +298,17 @@ if (canShow) {
   one('.back', viewer).addEventListener('click', () => step(-1));
   one('.next', viewer).addEventListener('click', () => step(1));
   viewer.addEventListener('keydown', event => {
-    if (event.key === 'ArrowRight') step(1);
-    if (event.key === 'ArrowLeft') step(-1);
+    if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return;
+    event.preventDefault();
+    step(event.key === 'ArrowRight' ? 1 : -1);
   });
-  let start;
-  viewer.addEventListener('touchstart', event => {
-    start = event.touches.length === 1 ? event.touches[0] : null;
-  }, { passive: true });
-  viewer.addEventListener('touchend', event => {
-    if (!start || zoomed() || window.visualViewport?.scale > 1) return;
-    const dx = event.changedTouches[0].clientX - start.clientX;
-    const dy = event.changedTouches[0].clientY - start.clientY;
-    if (Math.abs(dx) > 55 && Math.abs(dx) > 2 * Math.abs(dy)) step(dx < 0 ? 1 : -1);
-    start = null;
-  }, { passive: true });
-  for (const modal of [viewer, explain]) {
-    one('.dismiss', modal).addEventListener('click', () => modal.close());
-    modal.addEventListener('click', event => {
-      if (event.target !== modal) return;
-      const rect = modal.getBoundingClientRect();
-      if (event.clientX < rect.left || event.clientX > rect.right ||
-          event.clientY < rect.top || event.clientY > rect.bottom) modal.close();
-    });
-  }
-}
-
-// Patch 16.24, Ashe, round 3. The percentages are the HUD's smoothed single-augment rates.
-const example = {
-  veil: {
-    rating: '避坑', games: '54,063', delta: '−4.4 点',
-    reason: '施放大招后可以短暂免疫伤害。在这个版本的样本里，艾希选它的胜率比英雄整体低 4.4 个百分点。'
-  },
-  hourglass: {
-    rating: '首选', games: '889,094', delta: '+17.4 点',
-    reason: '搭配「缩小引擎」的双卡记录有 70,481 场，胜率 64.51%。三张强化同时持有时胜率为 77.53%，但只有 405 场，所以这里主要参考双卡表现。'
-  },
-  blades: {
-    rating: '备选', games: '11,015', delta: '−2.1 点',
-    reason: '放弃大招，换取技能急速和伤害等收益。选了这张牌后，联动查询会排除依赖大招的强化，例如「你摸不到」。'
-  }
-};
-if (canShow) {
-  all('.augment').forEach(card => {
-    card.setAttribute('aria-haspopup', 'dialog');
-    card.addEventListener('click', event => {
-      event.preventDefault();
-      const key = card.dataset.augment;
-      const info = example[key];
-      explain.dataset.key = key;
-      one('.picked img', explain).src = one('img', card).src;
-      one('#explain-title').textContent = one('strong', card).textContent;
-      one('.picked span', explain).textContent = info.rating;
-      const [rate, games, delta] = all('dd', explain);
-      rate.textContent = one('.rate b', card).textContent;
-      games.textContent = info.games;
-      delta.textContent = info.delta;
-      one('.reason', explain).textContent = info.reason;
-      explain.showModal();
-    });
+  onSwipe(viewer, delta => { if (!zoomed()) step(delta); });
+  one('.dismiss', viewer).addEventListener('click', () => viewer.close());
+  viewer.addEventListener('click', event => {
+    if (event.target !== viewer) return;
+    const rect = viewer.getBoundingClientRect();
+    if (event.clientX < rect.left || event.clientX > rect.right ||
+        event.clientY < rect.top || event.clientY > rect.bottom) viewer.close();
   });
 }
 
@@ -314,25 +329,10 @@ copy.addEventListener('click', async () => {
   }
 });
 
-// Keep the ordinary releases link usable when GitHub is down or rate-limited.
+// Keep the verified HTML download available offline and when GitHub rate-limits requests.
 const repo = 'https://github.com/OneB1ank/RimeDraft';
 const releaseNote = one('#release-note');
 const asset = one('#asset');
-// The preview is the exact Windows run used for the two HUD screenshots.
-function showPreview() {
-  if (Date.now() >= Date.parse('2026-12-31T15:27:38Z')) {
-    releaseNote.textContent = '请在 GitHub 查看正式版。预览构建仅保留 5 天。';
-    return;
-  }
-  asset.href = repo + '/actions/runs/51966512825';
-  one('span', asset).textContent = '前往 GitHub 获取预览版';
-  one('#tag').textContent = '预览版';
-  releaseNote.textContent = '登录 GitHub 后，在 Artifacts 下下载 RimeDraft-windows-x64。此构建保留至 2026 年 12 月 31 日 15:27 UTC。';
-  one('#first-step').textContent = '下载预览版压缩包，解压后找到 RimeDraft-Portable-0.2.0.exe。';
-  one('#all-releases').href = repo + '/releases';
-  one('#all-releases').firstChild.textContent = '正式发布页';
-  one('#build-hash').hidden = false;
-}
 async function checkRelease() {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 6000);
@@ -340,16 +340,15 @@ async function checkRelease() {
     const response = await fetch('https://api.github.com/repos/OneB1ank/RimeDraft/releases?per_page=10', {
       credentials: 'omit', referrerPolicy: 'no-referrer', signal: controller.signal
     });
-    if (!response.ok) return showPreview();
+    if (!response.ok) return;
     const releases = await response.json();
     const release = releases.find(item => !item.draft && !item.prerelease);
-    if (!release) {
-      showPreview();
-      return;
-    }
+    if (!release) return;
     // Accept only final, versioned assets from the project repository.
     const version = /^v(\d+\.\d+\.\d+)$/.exec(release.tag_name)?.[1];
     if (!version || !Array.isArray(release.assets)) return;
+    const bundled = one('#tag').textContent.slice(1);
+    if (version.localeCompare(bundled, 'en', { numeric: true }) <= 0) return;
     const filename = 'RimeDraft-Portable-' + version + '.exe';
     const prefix = repo + '/releases/download/v' + version + '/';
     const match = name => release.assets.find(file =>
@@ -358,18 +357,13 @@ async function checkRelease() {
     const exe = match(filename);
     const checksum = match('SHA256SUMS.txt');
     if (!exe || !checksum) return;
-    one('#first-step').textContent = '下载便携版和 SHA256SUMS.txt。';
     one('#tag').textContent = 'v' + version;
     releaseNote.textContent = '便携版 ' + (exe.size / 1048576).toFixed(1) + ' MiB · 使用前请核对 SHA-256 校验值。';
     asset.href = prefix + filename;
-    one('span', asset).textContent = '下载 Windows 便携版';
-    one('#all-releases').href = repo + '/releases';
-    one('#all-releases').firstChild.textContent = '版本记录';
+    one('#quick-download').href = asset.href;
     one('#checksums').href = prefix + 'SHA256SUMS.txt';
-    one('#checksums').firstChild.textContent = '下载校验文件';
   } catch {
-    // The verified run and checksum remain usable through the artifact retention window.
-    showPreview();
+    // The bundled release and its matching checksum stay available.
   } finally {
     clearTimeout(timeout);
   }
