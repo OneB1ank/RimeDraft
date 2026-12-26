@@ -5,11 +5,13 @@
           const box=document.querySelector('.rd-choices')
           const first=box.querySelector('button').title
           const count=Number(box.dataset.count)
+          const extent=box.scrollHeight
           const mounted=box.querySelectorAll('button').length
           const tick=()=>new Promise(ok=>requestAnimationFrame(()=>requestAnimationFrame(()=>requestAnimationFrame(ok))))
           const move=async key=>{
             document.activeElement.dispatchEvent(new KeyboardEvent('keydown',{key,bubbles:true,cancelable:true}))
             await tick()
+            if (Math.abs(box.scrollHeight-extent)>1) throw Error('List height changed at '+key+' '+box.scrollHeight+' vs '+extent)
             const b=document.activeElement.getBoundingClientRect(),p=box.getBoundingClientRect()
             if (b.top<p.top-1 || b.bottom>p.bottom+1) throw Error('Offscreen choice: '+JSON.stringify({b,p,key,focused:document.activeElement.outerHTML.slice(0,90),scroll:box.scrollTop,
               size:box.scrollHeight,first:box.querySelector('[data-rd-choice]')?.dataset.rdChoice,

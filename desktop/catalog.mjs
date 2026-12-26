@@ -85,9 +85,16 @@ export function matchingCombos(`))
   write(css,read(css)+`
 .rd-choices { padding-block:0; margin-block:.35rem; --row:round(up,2.4rem,1px); position:relative; overflow-anchor:none; align-content:start; scrollbar-gutter:stable; }
 .rd-choices .rd-ruler { height:var(--row); position:absolute; inset:0 auto auto 0; width:1px; visibility:hidden; pointer-events:none; }
-.rd-choices::before,.rd-choices::after { content:''; display:block; grid-column:1/-1; }
-.rd-choices::before { height:calc(var(--before)*var(--row)); }
-.rd-choices::after { height:calc(var(--after)*var(--row)); }
+.rd-choice-track {
+  grid-column:1/-1; box-sizing:border-box; overflow:clip;
+  height:calc(var(--rows)*var(--row)); padding-block-start:calc(var(--before)*var(--row));
+}
+@container guide (max-width:640px) {
+  .rd-choice-track {
+    height:calc(var(--pairs)*var(--row)); display:grid;
+    grid-template-columns:repeat(2,minmax(0,1fr)); grid-auto-rows:var(--row); align-content:start;
+  }
+}
 .rd-choices [data-rd-choice] { height:var(--row); min-width:0; }
 .rd-choices [data-rd-choice]>button { height:100%; }
 .rd-choices [data-rd-choice]>button:focus-visible { outline:2px solid var(--hb-pop); outline-offset:-2px; }

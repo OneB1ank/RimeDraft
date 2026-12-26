@@ -12,7 +12,7 @@ type Props = {
 // rows, not individual card offsets, so the final odd card remains reachable.
 export function ChoiceWindow({cards,filter,children}:Props) {
   const ref=useRef<HTMLDivElement>(null)
-  const [range,setRange]=useState({first:0,last:24,top:0,bottom:0})
+  const [range,setRange]=useState({first:0,last:24,top:0})
   const count=cards.length
   useLayoutEffect(()=>{
     const host=ref.current
@@ -27,9 +27,8 @@ export function ChoiceWindow({cards,filter,children}:Props) {
       if (Math.abs(host!.scrollTop-next.top)>0.5) host!.scrollTop=next.top
       offset=next.top
       const first=next.start*columns, last=Math.min(count,next.end*columns)
-      const tail=Math.max(0,rows-next.end)
-      setRange(old=>old.first===first && old.last===last && old.top===next.start && old.bottom===tail
-        ? old : {first,last,top:next.start,bottom:tail})
+      setRange(old=>old.first===first && old.last===last && old.top===next.start
+        ? old : {first,last,top:next.start})
     }
     const measure=()=>{
       const size=ruler.getBoundingClientRect().height
@@ -66,7 +65,11 @@ export function ChoiceWindow({cards,filter,children}:Props) {
       const selector='[data-rd-choice="'+index+'"] button'
       if (host.querySelector(selector)) update(host.scrollTop,index)
       else flushSync(()=>update(host.scrollTop,index))
-      host.querySelector<HTMLButtonElement>(selector)?.focus({preventScroll:true})
+      const target=host.querySelector<HTMLButtonElement>(selector)
+      if (target) {
+        target.focus({preventScroll:true})
+        if (Math.abs(host.scrollTop-offset)>0.5) host.scrollTop=offset
+      }
     }
     measure()
     const resize=new ResizeObserver(measure)
@@ -83,10 +86,12 @@ export function ChoiceWindow({cards,filter,children}:Props) {
   const from=range.first<count ? range.first : 0
   const to=Math.min(count,Math.max(from+1,range.last))
   return <div className="hb-choices rd-choices" ref={ref} data-count={count}
-    style={{'--before':range.top, '--after':range.bottom} as React.CSSProperties}>
+    style={{'--rows':count,'--pairs':Math.ceil(count/2)} as React.CSSProperties}>
     <span aria-hidden className="rd-ruler"/>
-    {cards.slice(from,to).map((id,i)=>
-      <div key={id} data-rd-choice={from+i}>{children(id)}</div>)}
-    {!count && <p className="hb-blank">没有匹配的强化</p>}
+    {/* Keep the scroll extent stable even when React unmounts every old row. */}
+    {count ? <div className="rd-choice-track" style={{'--before':range.top} as React.CSSProperties}>
+      {cards.slice(from,to).map((id,i)=>
+        <div key={id} data-rd-choice={from+i}>{children(id)}</div>)}
+    </div> : <p className="hb-blank">没有匹配的强化</p>}
   </div>
 }
