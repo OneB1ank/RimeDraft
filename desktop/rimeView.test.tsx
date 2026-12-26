@@ -7,7 +7,7 @@ import { mayhemFixture } from './helpers/mayhemFixture'
 import { ChoiceWindow } from '../src/renderer/src/components/ChoiceWindow'
 import { featuredCombos, matchingCombos } from '../src/renderer/src/components/guideRows'
 import { restoreGuide } from '../src/renderer/src/hooks/sleepState'
-import { CardEvidence } from '../src/renderer/src/components/CardEvidence'
+import { CardEvidence, evidenceRows } from '../src/renderer/src/components/CardEvidence'
 import { NextAugmentPanel } from '../src/renderer/src/components/NextAugmentPanel'
 import { nextAugments } from '../src/renderer/src/components/nextAugments'
 import { FormationPanel } from '../src/renderer/src/components/FormationPanel'
@@ -75,7 +75,7 @@ it('identifies both pair cohorts and the exact triple without inventing or addin
   const row=nextAugments(sample,seed.augments,selected)[0]
   expect(row).toMatchObject({id:'2087',kind:'partial',games:70481,partner:'1373'})
   const render=(d:MayhemGuide)=>renderToStaticMarkup(
-    <CardEvidence data={d} augments={seed.augments} selected={selected} row={row}/>)
+    <CardEvidence name="大法师" lines={evidenceRows({data:d,augments:seed.augments,selected,row})}/>)
   const html=render(sample)
   for (const text of ['ARAMGG','12/24','ARAMKit','12/25','405','77.53%','小样本','64.51%',
     '70,481','65,361','63.13%','缩小引擎','循环往复','不能相加']) expect(html).toContain(text)
@@ -89,11 +89,23 @@ it('identifies both pair cohorts and the exact triple without inventing or addin
   expect(larger.split('82.00%')).toHaveLength(2)
   expect(render({...sample,trios:[[['1068','1373','2087'],1000,.66]]})).not.toContain('小样本')
   for(const value of ['70,481','405','77.53%','64.51%','63.13%']) expect(html.split(value)).toHaveLength(2)
-  expect(renderToStaticMarkup(<CardEvidence data={sample} augments={seed.augments}
-    selected={['1373','1373']} row={row}/>)).toBe('')
+  expect(evidenceRows({data:sample,augments:seed.augments,selected:['1373','1373'],row})).toEqual([])
   const collapsed=renderToStaticMarkup(<NextAugmentPanel data={sample} augments={seed.augments}
     selected={selected} onPick={()=>{}}/>)
   expect(collapsed).toContain('64.51%')
+  expect(collapsed).toContain('看依据')
+  expect(collapsed).not.toContain('看三卡')
+  const panel=(d:MayhemGuide)=>renderToStaticMarkup(
+    <NextAugmentPanel data={d} augments={seed.augments} selected={selected} onPick={()=>{}}/>)
+  const onlyPair:MayhemGuide={...sample,pairs:sample.pairs.slice(0,1),recentPairCount:1,trios:[]}
+  expect(panel(onlyPair)).not.toMatch(/看依据|看三卡|三卡依据/)
+  expect(panel({...sample,trios:[[['1068','1373','2087'],999,.82]]})).not.toContain('看三卡')
+  expect(panel({...sample,trios:[[['1068','1373','2087'],1000,.67]]})).toContain('看三卡')
+  expect(panel({...sample,trios:[[['1068','2018','2087'],1000,.67]]})).not.toContain('看三卡')
+  const source=render({...sample,resg:{...data.resg!,pairs:[[['1373','2087'],2199,.7331]]}})
+  expect(source.split('<details>')[0]).not.toContain('73.31%')
+  expect(source.split('<details>')[1]).toContain('其他来源')
+  expect(source.split('73.31%')).toHaveLength(2)
   expect(collapsed).not.toMatch(/77\.53%|405场|另有三卡|小样本|排序兼顾|分开看/)
   const sparse={...sample,pairs:[],recentPairCount:0}
   expect(nextAugments(sparse,seed.augments,selected)
@@ -283,4 +295,19 @@ it('keeps the strongest supported recommendation when a second provider adds an 
   const third:MayhemGuide={...single,trios:[[['1373','2018','1030'],999,.98]]}
   expect(nextAugments(third,seed.augments,['1373','2018']).some(row=>row.kind==='trio')).toBe(false)
   expect(matchingCombos(third,['1373','2018']).find(row=>row.ids.length===3)?.games).toBe(999)
+})
+
+it('uses the same Talon partner when two published pairs tie exactly, in either order',()=>{
+  const pairs: MayhemGuide['pairs'] = [
+    [['1310','3118'],951,.5247],
+    [['1025','1310'],951,.5247]
+  ]
+  for(const order of [pairs, pairs.slice().reverse()]){
+    const snapshot:MayhemGuide={...data,heroId:'91',pairs:[],trios:[],
+      resg:{...data.resg!,pairs:order}}
+    for(const held of [['1025','3118'],['3118','1025']])
+      expect(nextAugments(snapshot,seed.augments,held)[0]).toMatchObject({
+        id:'1310',partner:'1025',games:951,rate:.5247,resg:true
+      })
+  }
 })

@@ -107,7 +107,8 @@
       await waitFor(main,combo)
       const results='document.querySelector(".hb-lab-results").innerText'
       const folded=await evaluate<string>(main,results)
-      assert.doesNotMatch(folded,/另有三卡|405 场|77[.]53%|完整三卡|分开看|排序兼顾/)
+      assert.doesNotMatch(folded,/三卡|405 场|77[.]53%|分开看|排序兼顾/)
+      assert.match(folded,/看依据/)
       for(const term of ['64.51%','70,481','帝国指令','2,111','1,115']) assert.ok(folded.includes(term),folded)
       await settleImages(main)
       await writeFile(join(reportDir,'formation.png'),(await main.webContents.capturePage()).toPNG())
@@ -125,6 +126,16 @@
       }
       await settleImages(main)
       await writeFile(join(reportDir,'evidence.png'),(await main.webContents.capturePage()).toPNG())
+      const sources='document.querySelector(".rd-evidence details")'
+      const otherRows=sources+'?.querySelectorAll(".rd-evidence-row")'
+      assert.equal(await evaluate(main,otherRows+'?.length'),2)
+      assert.equal(await evaluate(main,sources+'.open'),false)
+      await evaluate(main,sources+'.querySelector("summary").click()')
+      await waitFor(main,sources+'.open')
+      const extra=await evaluate<string>(main,sources+'.innerText')
+      for (const term of ['73.31%','67.11%','2,199','2,110']) assert.ok(extra.includes(term),extra)
+      await evaluate(main,sources+'.querySelector("summary").click()')
+      await waitFor(main,'!'+sources+'.open')
       if(profiling){
         const count=evictions
         main.minimize()

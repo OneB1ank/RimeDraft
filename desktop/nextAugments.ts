@@ -79,8 +79,13 @@ export function nextAugments(
     // Overlapping pairs cannot be added together or interpreted as a trio.
     if (prev) {
       const difference = strength(row) - strength(prev)
-      if (difference < 0 || (difference === 0 && prev.kind === row.kind && row.rate >= prev.rate))
-        return
+      if (difference < 0) return
+      if (difference === 0 && prev.kind === row.kind) {
+        // Match the engine's conservative tie break. For the same candidate,
+        // sorting a pair's IDs puts the smaller partner first on an exact tie.
+        if (row.rate > prev.rate) return
+        if (row.rate === prev.rate && (row.partner ?? '') >= (prev.partner ?? '')) return
+      }
     }
     const common = card.tags.find((tag) => tags[tag] && picked.some((p) => p.tags.includes(tag)))
     candidates.set(row.id, { ...row, focus: common ? tags[common] : undefined })
@@ -93,8 +98,10 @@ export function nextAugments(
       const missing = ids.filter((id) => !selected.includes(id))
       if (missing.length !== 1) continue
       const partner = kind === 'partial' ? ids.find((id) => id !== missing[0]) : undefined
-      consider({ id: missing[0], kind, games, rate, partner, resg,
-        ...(rows===data.pairs && index<(data.recentPairCount ?? 0) ? {recent:true}: {}) })
+      consider({
+        id: missing[0], kind, games, rate, partner, resg,
+        ...(rows === data.pairs && index < (data.recentPairCount ?? 0) ? { recent: true } : {})
+      })
     }
   }
   if (third) collect(data.trios, 'trio')

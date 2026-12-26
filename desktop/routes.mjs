@@ -93,7 +93,7 @@ export function routes({read,write,once,between,asset}) {
                     <h2>实测组合</h2>`],
     s=>between(s,'                {selected.length === 2 &&\n                  data.resg?.equipment','                {!combos.length && (',''))
   edit('src/renderer/src/theme/explorer.css',s=>s+`
-.rd-formation summary { width:fit-content; font-size:.78rem; padding:.44rem 0; color:var(--hb-pop); cursor:pointer; }
+.rd-formation summary,.rd-evidence summary { width:fit-content; font-size:.78rem; padding:.44rem 0; color:var(--hb-pop); cursor:pointer; }
 `)
   edit('src/renderer/src/features/settings/sections/MayhemPackageCard.tsx',
     ['ARAMKit {source.kitDate} · ARAMGG {source.trioDate}',`ARAMKit 基础 {source.kitDate}

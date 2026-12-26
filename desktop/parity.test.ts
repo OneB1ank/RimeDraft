@@ -113,3 +113,19 @@ it('uses identical thresholds in the scoring index and viewer without mutating a
   expect(jointScores(both,'1',[...picked,{id:'4'}])?.secondary).toBeUndefined()
   expect(jointScores(both,'1',[{id:'3'},{id:'4'}])).toBeUndefined()
 })
+
+it('resolves equal pair observations by canonical partner ID independently of source order',async()=>{
+  const {jointScores}=await import('../src/main/data/rustCore')
+  const pairs:MayhemObservations['pairs']=[
+    [['1310','3118'],951,.5247],
+    [['1310','1025'],951,.5247]
+  ]
+  for(const order of [pairs,pairs.slice().reverse()]) {
+    const table={overall:[],trioSingles:[],trios:[],pairs:order} as unknown as MayhemObservations
+    for(const hand of [['1025','3118'],['3118','1025']]) {
+      const selected=jointScores(table,'1310',hand.map(id=>({id})))
+      expect(selected?.sample.ids).toContain('1025')
+      expect(selected?.sample.ids).not.toContain('3118')
+    }
+  }
+})

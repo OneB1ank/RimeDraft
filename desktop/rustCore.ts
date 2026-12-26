@@ -71,7 +71,8 @@ function index(data: MayhemObservations) {
       const ids = row[0]
       let prior = 0
       for (const id of ids) prior = Math.max(prior, byCard.get(id) ?? NaN)
-      const record = { row, prior, source, key: ids.join(',') }
+      const key = ids.length === 2 && ids[0] > ids[1] ? ids[1] + ',' + ids[0] : ids.join(',')
+      const record = { row, prior, source, key }
       for (const id of ids) {
         const slot = table.get(id)
         if (slot) slot.push(record)

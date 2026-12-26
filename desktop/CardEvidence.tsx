@@ -12,16 +12,22 @@ type Props = {
   row: NextAugment
 }
 
-// The collapsed row has one estimate. On expansion this table replaces
-// it with the original cohort and the other observations, each shown once.
-export function CardEvidence({data,augments,selected,row}:Props) {
+type Evidence = {
+  key: string
+  label: string
+  source: string
+  sample: ComboObservation
+  primary: boolean
+}
+
+export function evidenceRows({data,augments,selected,row}:Props):Evidence[] {
   const cards=[...selected,row.id]
   if (selected.length!==2 || new Set(cards).size!==3 || row.kind==='round' ||
-      !cards.every(id=>augments[id])) return null
+      !cards.every(id=>augments[id])) return []
   const matches=(entry:ComboObservation,ids:string[])=>
     entry[0].length===ids.length && ids.every(k=>entry[0].includes(k))
   const suffix=(date?:string)=>date?' · '+date.slice(5).replace('-','/'):''
-  const lines:{key:string;label:string;source:string;sample:ComboObservation;primary:boolean}[]=[]
+  const lines: Evidence[]=[]
   const triple=data.trios.find(v=>matches(v,cards))
   if (triple) lines.push({key:'trio',label:'三卡',source:'ARAMGG'+suffix(data.source.trioDate),
     sample:triple,primary:row.kind==='trio'})
@@ -36,16 +42,38 @@ export function CardEvidence({data,augments,selected,row}:Props) {
     if (resg) lines.push({key:'resg'+partner,label,source:'ResG'+suffix(data.resg?.date),sample:resg,
       primary:!!row.resg && row.partner===partner})
   }
+  return lines.sort((a,b)=>Number(b.primary)-Number(a.primary) || b.sample[1]-a.sample[1])
+}
+
+// Replace the summary on expansion. The primary cohort stays first.
+// Different sources for the same pair are useful to audit, not extra votes.
+export function CardEvidence({name,lines}:{name:string;lines:Evidence[]}) {
   if (!lines.length) return null
-  lines.sort((a,b)=>Number(b.primary)-Number(a.primary) || b.sample[1]-a.sample[1])
-  return <div className="rd-evidence" aria-label={augments[row.id].name+'的搭配依据'}>
-    {lines.map(({key,label,source,sample,primary})=>
-      <div className="rd-evidence-row" data-rd-primary={primary || undefined} key={key}>
-        {primary ? <b>{label}</b> : <span>{label}</span>}
-        <small>{source}</small>
-        <SampleLabel games={sample[1]} rate={sample[2]}
-          minimum={sample[0].length===3?recommendationSamples.trio:recommendationSamples.pair}/>
-      </div>)}
+  const seen=new Set<string>()
+  const other:Evidence[]=[]
+  const main:Evidence[]=[]
+  for (const row of lines) {
+    const key=row.sample[0].slice().sort().join('-')
+    if (seen.has(key)) other.push(row)
+    else {
+      seen.add(key)
+      main.push(row)
+    }
+  }
+  const render=({key,label,source,sample,primary}:Evidence)=>(
+    <div className="rd-evidence-row" data-rd-primary={primary || undefined} key={key}>
+      {primary ? <b>{label}</b> : <span>{label}</span>}
+      <small>{source}</small>
+      <SampleLabel games={sample[1]} rate={sample[2]}
+        minimum={sample[0].length===3?recommendationSamples.trio:recommendationSamples.pair}/>
+    </div>
+  )
+  return <div className="rd-evidence" aria-label={name+'的搭配依据'}>
+    {main.map(render)}
+    {other.length>0 && <details>
+      <summary>其他来源 · {other.length} 条</summary>
+      {other.map(render)}
+    </details>}
     {lines.length>1 && <p>各组对局可能重叠，场次不能相加。</p>}
   </div>
 }
