@@ -10,7 +10,7 @@ app.on('window-all-closed', () => {})
 function view(page) {
   const hud = page.includes('#mini')
   const win = new BrowserWindow({
-    width: hud ? 1280 : 1440, height: hud ? 720 : 900,
+    width: 1000, height: 700,
     frame: false, transparent: hud, alwaysOnTop: hud, useContentSize: true,
     webPreferences: {preload: join(__dirname,'preload.cjs'), sandbox:true, contextIsolation:true}
   })

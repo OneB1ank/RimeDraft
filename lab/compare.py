@@ -91,7 +91,7 @@ def run(kind, cmd, iteration):
             raise TimeoutError((name, record.keys()))
         lines = trace.read_text('utf-8').splitlines() if trace.exists() else []
         if seen == len(lines):
-            if child.poll() is not None:
+            if child.poll() is not None and (not trace.exists() or len(trace.read_text('utf-8').splitlines()) == seen):
                 raise RuntimeError((name, child.returncode, lines))
             time.sleep(.01)
             continue
@@ -106,6 +106,7 @@ def run(kind, cmd, iteration):
         if phase in ('overview','rank','both','hud','background'):
             r = sample(phase,parent,start)
             record[phase] = r
+            (out/(name+'.json')).write_text(json.dumps(record,indent=2),'utf8')
             print({k:round(v,2) for k,v in r.items() if k!='rows'},flush=True)
         elif phase.startswith('rows '):
             record['dom'] = json.loads(phase[5:])

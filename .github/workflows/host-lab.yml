@@ -71,7 +71,7 @@ jobs:
           if ($LASTEXITCODE) { throw 'smoke' }
           node ../lab/fixture.mjs stage
       - name: Compare complete process trees in alternating order
-        run: python -u lab/compare.py
+        run: python -X utf8 -u lab/compare.py
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: always()
         with:

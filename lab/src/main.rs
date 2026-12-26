@@ -14,7 +14,7 @@ fn view(
     page: &str,
 ) -> (WebView, Window) {
     let hud = page.contains("#mini");
-    let (w, h) = if hud { (1280, 720) } else { (1440, 900) };
+    let (w, h) = (1000, 700);
     let window = WindowBuilder::new()
         .with_inner_size(LogicalSize::new(w, h))
         .with_decorations(false)
