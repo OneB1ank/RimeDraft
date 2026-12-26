@@ -91,7 +91,7 @@
         // import, without opening a file picker or moving any real extension.
         syncService.getHeroBundle=withAshe
         broadcastCatalogUpdated()
-        await waitFor(main,'document.querySelector(".rd-formation [data-rd-trio]")')
+        await waitFor(main,'document.querySelector(".rd-formation [data-rd-kit-row]")')
         await waitFor(main,'document.querySelectorAll(".hb-selected button").length===2')
         await waitFor(main,'document.querySelectorAll(".hb-next-panel .hb-rounds button")[1]?.ariaPressed==="true"')
         await evaluate(main,'document.querySelector(".hb-next-panel .hb-rounds button").click()')
@@ -103,8 +103,12 @@
         await waitFor(main,pick)
         await evaluate(main,pick+'.click()')
       }
-      const combo='document.querySelectorAll(".hb-selected button").length===2 && document.querySelector(".rd-formation [data-rd-trio]")'
+      const combo='document.querySelectorAll(".hb-selected button").length===2 && document.querySelector(".rd-formation [data-rd-kit-row]")'
       await waitFor(main,combo)
+      const results='document.querySelector(".hb-lab-results").innerText'
+      const folded=await evaluate<string>(main,results)
+      assert.doesNotMatch(folded,/另有三卡|405 场|77[.]53%|完整三卡|分开看|排序兼顾/)
+      for(const term of ['64.51%','70,481','帝国指令','2,111','1,115']) assert.ok(folded.includes(term),folded)
       await settleImages(main)
       await writeFile(join(reportDir,'formation.png'),(await main.webContents.capturePage()).toPNG())
       await profile('linkedGuide')
@@ -114,7 +118,11 @@
       const record='document.querySelector(".rd-evidence")?.innerText'
       await waitFor(main,record)
       const evidence=await evaluate<string>(main,record)
-      for(const value of ['70,481','65,361','405','77.53%','小样本','不能相加']) assert.ok(evidence.includes(value),evidence)
+      const revealed=await evaluate<string>(main,results)
+      for(const value of ['70,481','65,361','405','77.53%','小样本','不能相加','64.51%']) {
+        assert.ok(evidence.includes(value),evidence)
+        assert.equal(revealed.split(value).length,2,revealed)
+      }
       await settleImages(main)
       await writeFile(join(reportDir,'evidence.png'),(await main.webContents.capturePage()).toPNG())
       if(profiling){

@@ -127,7 +127,7 @@ export function BaseLinks({guide,augments,onOpen}:Props) {
               <div className="hb-next-card" title={card.desc}>
                 <CatalogIcon label={card.name} src={card.iconUrl}/>
                 <div><b>{card.name}</b><small><span>{RARITY_LABEL[card.rarity]}</span>
-                  {theme?' · 共同侧重'+theme:' · 单卡观测'}</small></div>
+                  {theme && ' · '+theme}</small></div>
               </div>
               <SampleLabel games={games} rate={rate}/>
               <button type="button" className="hb-link" onClick={()=>selected.length<2?toggle(card.id):onOpen(card.id)}>
@@ -138,16 +138,15 @@ export function BaseLinks({guide,augments,onOpen}:Props) {
               conflict==='conversion'?'两张强化的属性转换方向相反。请移除其中一张。':
               '当前条件下暂无满足场次和兼容性要求的单卡。'}
           </p>}
-          <p className="hb-hint">按同英雄的单卡胜率排序。共同标签仅说明效果相近，无法推算同时持有的胜率。</p>
         </section>
         <section className="hb-section rd-import">
           <div className="hb-section-heading">
-            <h2>双卡、三卡与出装样本</h2>
+            <h2>联动与出装统计</h2>
             <button type="button" className="hb-link" disabled={busy} onClick={()=>void load()}>
               {busy?'正在校验…':'导入本地扩展'}</button>
           </div>
           <p className="hb-hint" role="status">{message ||
-            '当前使用基础数据。已有匹配版本的 .hbm 文件时，可在对局外导入，查看组合场次、胜率与装备路线。'}</p>
+            '对局外导入匹配版本的 .hbm 文件。'}</p>
         </section>
       </div>
     </div>

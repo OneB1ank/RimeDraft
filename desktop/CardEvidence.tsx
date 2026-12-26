@@ -11,38 +11,39 @@ type Props = {
   row: NextAugment
 }
 
-// Only mounted while a player inspects one third-card suggestion. One row
-// per published cohort. Never add games or infer a joint rate from two pairs.
+// The collapsed row has one estimate. On expansion this table replaces
+// it with the original cohort and the other observations, each shown once.
 export function CardEvidence({data,augments,selected,row}:Props) {
-  if (selected.length!==2 || selected.includes(row.id) ||
-      ![...selected,row.id].every(id=>augments[id])) return null
+  const cards=[...selected,row.id]
+  if (selected.length!==2 || new Set(cards).size!==3 || row.kind==='round' ||
+      !cards.every(id=>augments[id])) return null
   const matches=(entry:ComboObservation,ids:string[])=>
     entry[0].length===ids.length && ids.every(k=>entry[0].includes(k))
-  const triple=data.trios.find(v=>matches(v,[...selected,row.id]))
-  const label=(date?:string)=>date?' · '+date.slice(5).replace('-','/'):''
-  const lines=selected.flatMap(partner=>{
-    const pair=[partner,row.id]
-    const index=data.pairs.findIndex(v=>matches(v,pair))
-    const resg=data.resg?.pairs.find(v=>matches(v,pair))
-    const stamp=index<(data.recentPairCount??0) ? data.source.pairDate : data.source.kitDate
-    return [
-      {name:'ARAMKit',date:stamp,sample:data.pairs[index],partner},
-      {name:'ResG',date:data.resg?.date,sample:resg,partner}
-    ].filter(v=>v.sample)
-  }).sort((a,b)=>b.sample![1]-a.sample![1])
+  const suffix=(date?:string)=>date?' · '+date.slice(5).replace('-','/'):''
+  const lines:{key:string;label:string;source:string;sample:ComboObservation;primary:boolean}[]=[]
+  const triple=data.trios.find(v=>matches(v,cards))
+  if (triple) lines.push({key:'trio',label:'同时匹配两张',source:'ARAMGG'+suffix(data.source.trioDate),
+    sample:triple,primary:row.kind==='trio'})
+  for (const partner of selected) {
+    const ids=[partner,row.id]
+    const index=data.pairs.findIndex(v=>matches(v,ids))
+    const date=index<(data.recentPairCount??0) ? data.source.pairDate : data.source.kitDate
+    const resg=data.resg?.pairs.find(v=>matches(v,ids))
+    const label='搭配'+augments[partner].name
+    if (index>=0) lines.push({key:'kit'+partner,label,source:'ARAMKit'+suffix(date),sample:data.pairs[index],
+      primary:!row.resg && row.partner===partner})
+    if (resg) lines.push({key:'resg'+partner,label,source:'ResG'+suffix(data.resg?.date),sample:resg,
+      primary:!!row.resg && row.partner===partner})
+  }
+  if (!lines.length) return null
+  lines.sort((a,b)=>Number(b.primary)-Number(a.primary) || b.sample[1]-a.sample[1])
   return <div className="rd-evidence" aria-label={augments[row.id].name+'的搭配依据'}>
-    {triple?<div className="rd-evidence-row">
-      <b>同时匹配两张</b><small>ARAMGG{label(data.source.trioDate)}</small>
-      <SampleLabel games={triple[1]} rate={triple[2]}/>
-    </div>:<p>没有这三张同时出现的样本。</p>}
-    {lines.map(({name,date,partner,sample})=>sample &&
-      <div className="rd-evidence-row" key={name+partner}>
-        <span>搭配{augments[partner].name}</span><small>{name}{label(date)}</small>
+    {lines.map(({key,label,source,sample,primary})=>
+      <div className="rd-evidence-row" data-rd-primary={primary || undefined} key={key}>
+        {primary ? <b>{label}</b> : <span>{label}</span>}
+        <small>{source}</small>
         <SampleLabel games={sample[1]} rate={sample[2]}/>
       </div>)}
-    <p>{row.kind==='round'?'暂按同英雄的第三轮单卡表现参考。':
-        row.kind==='partial'?'本次排序采用与「'+augments[row.partner!].name+'」的双卡记录。':
-        '本次排序采用完整三卡记录。'}
-      {lines.length>0 && '各行可能包含同一场对局，场次不能相加。'}</p>
+    {lines.length>1 && <p>各组对局可能重叠，场次不能相加。</p>}
   </div>
 }

@@ -166,7 +166,8 @@
       offer(['1068'],['1373','1375','2119'])
       await waitFor(hud,lead+"?.includes('缩小引擎') && "+lead+"?.includes('2,111场')")
       const second=await evaluate<string>(hud,lead)
-      for(const k of ['首选','4,617场','44.21%','双卡共现','帝国指令','残疫']) assert.ok(second.includes(k),second)
+      for(const k of ['首选','4,617场','44.21%','常配','帝国指令','残疫']) assert.ok(second.includes(k),second)
+      assert.equal(second.split('双卡').length,2,second)
       await capture('hud-second',true)
       await legacy('hud-second')
       for(const [file,candidates] of [
@@ -209,6 +210,16 @@
       assert.match(strip,/缩小引擎/)
       await capture('hud-third',true)
       await legacy('hud-third')
+      // Spending a reroll replaces a choice, it does not consume the new one.
+      const offered=runtime.gameState.augmentSelection!
+      runtime.gameState={...runtime.gameState,augmentSelection:{
+        ...offered,spentSlots:[0],rerolls:{observed:1,remaining:0}}}
+      broadcastGameState()
+      await waitFor(hud,'document.querySelector("[data-hud-role=picked-augments]")?.parentElement.innerText.includes("已刷 1")')
+      assert.equal(await evaluate<string>(hud,lead),third)
+      runtime.gameState={...runtime.gameState,augmentSelection:offered}
+      broadcastGameState()
+      await waitFor(hud,'!document.querySelector("[data-hud-role=picked-augments]")?.parentElement.innerText.includes("已刷 1")')
       for(const [file,hudScale] of [['hud-regular',1],['hud-small-scale',.8]] as const) {
         runtime.currentPrefs={...runtime.currentPrefs,hudScale}
         hud.webContents.send('prefs:updated',runtime.currentPrefs)

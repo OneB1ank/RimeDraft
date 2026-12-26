@@ -2,6 +2,7 @@ import React from 'react'
 import { Crown } from 'lucide-react'
 import type { AugmentMeta, HudDensityMode, OverlayOpacityMode, SituationalAugmentEval } from '@shared/types'
 import { kitText } from '@shared/itemText'
+import { recommendationSamples } from '@shared/observationLimits'
 import './BadgeFrame.css'
 
 interface SpatialCardBadgeProps {
@@ -19,8 +20,7 @@ interface SpatialCardBadgeProps {
 
 type Sample = NonNullable<SituationalAugmentEval['comboSample']>
 
-const observedMin = 500
-const trioMin = 1000
+const { pair: observedMin, trio: trioMin } = recommendationSamples
 const validRate = (n: number) => Number.isFinite(n) && n >= 0 && n <= 1
 const gameCount = (n: number) => n.toLocaleString('zh-CN') + '场'
 
@@ -65,9 +65,11 @@ export const SpatialCardBadge: React.FC<SpatialCardBadgeProps> = ({
   const stats = !ev.excluded && single && Number.isSafeInteger(single.games) && single.games > 0 &&
     validRate(single.smoothedWinRate) && Number.isFinite(single.deltaFromHero) ? single : null
   const limited = !!stats && (ev.referenceOnly || stats.games < 200)
+  // A spent slot contains the new choice. It is still selectable, but
+  // cannot be rerolled again. Never suppress a replacement's evidence.
   const reroll = !ev.excluded && !spent && ev.rerollAction === 'reroll'
-  isBest = !!(isBest && ev.isRecommendedPick && stats && !limited && !ev.hasConflict && !reroll && !spent)
-  isTrap = !isBest && !ev.excluded && !spent && (ev.hasConflict || (isTrap && !reroll))
+  isBest = !!(isBest && ev.isRecommendedPick && stats && !limited && !ev.hasConflict && !reroll)
+  isTrap = !isBest && !ev.excluded && (ev.hasConflict || (isTrap && !reroll))
   const surfaceClass =
     opacityMode === 'clear'
       ? isBest
@@ -88,7 +90,7 @@ export const SpatialCardBadge: React.FC<SpatialCardBadgeProps> = ({
             : 'bg-[#0A111E]/96 border border-[#C8AA6E]/50'
 
   const detailed = densityMode === 'detailed'
-  const eligible = !!stats && !limited && !ev.hasConflict && !spent && !ev.excluded
+  const eligible = !!stats && !limited && !ev.hasConflict && !ev.excluded
   const validHand = eligible && meta.id === ev.augmentId && augments && pickedIds.length > 0 &&
     !pickedIds.includes(ev.augmentId) && new Set(pickedIds).size === pickedIds.length &&
     pickedIds.every(id => augments[id]?.id === id && !!augments[id].name.trim())
@@ -96,7 +98,7 @@ export const SpatialCardBadge: React.FC<SpatialCardBadgeProps> = ({
   const partnerId = sample?.ids.length === 2 ? sample.ids.find(id => id !== ev.augmentId) : undefined
   const partner = partnerId && augments?.[partnerId].name
   const warning = ev.hasConflict || ev.actionDirective?.startsWith('慎选：')
-  const act = !spent && !ev.excluded && (warning || (eligible && !isTrap && !reroll))
+  const act = !ev.excluded && (warning || (eligible && !isTrap && !reroll))
     ? decisionText(ev, detailed) : undefined
   const kit = ev.formation
   const kitPartner = kit?.cards?.find(id => id !== ev.augmentId)
@@ -106,7 +108,7 @@ export const SpatialCardBadge: React.FC<SpatialCardBadgeProps> = ({
     ? kitText(kit.text, partnerId === kitPartner ? partner : undefined)
     : undefined
 
-  const label = ev.excluded ? '已排除' : spent ? '已刷' : ev.hasConflict ? '互斥'
+  const label = ev.excluded ? '已排除' : ev.hasConflict ? '互斥'
     : reroll ? (budgetUnknown ? '有余再刷' : '重随') : !stats ? '无统计'
     : limited ? '样本少' : isBest ? '首选' : isTrap ? '避坑' : '备选'
   const chip = isBest ? 'bg-[#0AC8B9] text-[#041317] [text-shadow:none]'
@@ -118,7 +120,7 @@ export const SpatialCardBadge: React.FC<SpatialCardBadgeProps> = ({
     <div data-hud-density={densityMode}
       style={{ paddingInline: 'calc(0.625rem + var(--rd-side, 0px))' }}
       className={'w-full min-w-0 flex flex-col gap-1 rounded-[10px] py-2 tabular-nums ' + surfaceClass}>
-      <div data-rd-heading="" className="flex items-center gap-2 min-w-0">
+      <div data-rd-heading="" className="flex items-center gap-1.5 min-w-0">
         <div data-rd-state="">
           <span className={'rounded py-0.5 font-bold text-[12px] leading-[18px] ' + chip}>
             {isBest && <Crown aria-hidden className="size-3.5" />}{label}

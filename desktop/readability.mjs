@@ -78,7 +78,7 @@ export function readability({read,write,asset,once,between}) {
 /* Status icons and the reroll action must not push a card name sideways. */
 [data-rd-state] {
   display:flex;
-  flex:0 0 50px;
+  flex:0 0 48px;
   flex-direction:column;
   gap:2px;
 }
@@ -95,11 +95,11 @@ export function readability({read,write,asset,once,between}) {
 }
 [data-rd-name][data-rd-long] {
   font-size:13px;
-  line-height:14px;
+  line-height:16px;
 }
 [data-rd-heading] [data-rd-name] {
   overflow-wrap:anywhere;
-  word-break:keep-all;
+  word-break:normal;
   text-wrap:balance;
 }
 `)
@@ -157,5 +157,33 @@ export function readability({read,write,asset,once,between}) {
     expect(flatText(<RerollReadout advice={roll} />)).toBe('')
   })
 `)
+  tests=once(tests,"    expect(third).toContain('小样本')",
+    "    expect(third).not.toMatch(/小样本|87[.]44%|另有三卡|三卡 223/)")
+  tests=once(tests,"    expect(flat(render(['1373', '2018'], { ...data, trios: [] }))).toContain('仅有双卡')",`    const pairOnly = flat(render(['1373','2018'],{ ...data,trios:[] }))
+    expect(pairOnly).toContain('双卡')
+    expect(pairOnly).not.toMatch(/三卡|仅三卡|同时匹配两张|另有/)`)
   write(workspace,tests)
+
+  // The DOM now uses one inherited width and zoom. Verify the same live
+  // four-slot gap with the actual row footprint rather than parsing a
+  // per-card numeric transform that is no longer emitted by the renderer.
+  const positionTest='tests/hudSpatialPosition.render.regression.test.tsx'
+  let pos="import { alignSlots, rowFootprint } from '../src/renderer/src/features/hud/components/BadgeFrame'\n"+read(positionTest)
+  pos=between(pos,'      const edges = badges.map(', '      for (let i = 1; i < edges.length; i++)',`      const live=alignSlots(cardBoxes,gameState,viewportW,offsetX)
+      const target=rowFootprint(live,viewportW)
+      const width=Math.max(248,target/(cardBoxes[0].uiScale * userHudScale))
+      expect(markup).toContain('--rd-width:'+width+'px')
+      expect(markup).toContain('align-items:end')
+      expect(markup).not.toContain('subgrid')
+      const edges=badges.map(([,index,style])=>{
+        const left=Number(style.match(/left:([\\d.]+)px/)?.[1])
+        expect(left).toBeCloseTo(cardSlots[Number(index)].xRatio*viewportW+offsetX*viewportW/100,5)
+        expect(style).toContain('var(--rd-width)')
+        expect(style).toContain('scale(var(--rd-zoom, 1))')
+        expect(target).toBeGreaterThan(0)
+        return {left:left-target/2,right:left+target/2}
+      })
+`)
+  write(positionTest,once(pos,'edges[i - 1].right + 8).toBeLessThanOrEqual(edges[i].left)',
+    'edges[i - 1].right + 8).toBeLessThanOrEqual(edges[i].left + 1e-6)'))
 }

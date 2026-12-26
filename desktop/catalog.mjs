@@ -82,8 +82,9 @@ export function matchingCombos(`))
     s=once(s,'    const rows = matchingCombos(data, selected)',"    const rows = view==='matches' ? matchingCombos(data, selected) : []")
     s=once(s,'  }, [data, selected, initialCards])','  }, [data, selected, initialCards, view])')
     s=once(s,'  const byId = useMemo(',`  const triples=useMemo(()=>combos.filter(row=>row.ids.length===3),[combos])
-  const listed=useMemo(()=>group==='three' ? triples
-    : group==='large' ? combos.filter(row=>row.games>=500) : combos, [combos,triples,group])
+  const activeGroup=group==='three' && !triples.length ? 'all' : group
+  const listed=useMemo(()=>activeGroup==='three' ? triples
+    : activeGroup==='large' ? combos.filter(row=>row.games>=500) : combos, [combos,triples,activeGroup])
   const expanded=!selected.length || !combos.length || archive || pinned
   const byId = useMemo(`)
     s=once(s,`                    <h2>实测组合</h2>
@@ -92,7 +93,7 @@ export function matchingCombos(`))
                   <small>{pinned ? '概览组合置顶' : '按场次排序'} · 组合胜率</small>
                 </div>
                 {combos.slice(0, visibleCount).map`,`                    <h2>实测组合</h2>
-                    <small>{combos.length} 条 · {triples.length} 组三卡</small>
+                    <small>{combos.length} 条{triples.length>0 && ' · '+triples.length+' 组三卡'}</small>
                   </div>
                   {selected.length>0 && combos.length>0 && !pinned ? (
                     <button className="hb-link" type="button" aria-expanded={expanded}
@@ -101,8 +102,8 @@ export function matchingCombos(`))
                 </div>
                 {expanded && <>
                 <div className="hb-rounds rd-groups" role="group" aria-label="筛选实测组合">
-                  {(['all','three','large'] as const).map(k=><button key={k} type="button"
-                    aria-pressed={group===k} onClick={()=>setGroup(k)}>
+                  {(['all','three','large'] as const).filter(k=>k!=='three' || !!triples.length).map(k=><button key={k} type="button"
+                    aria-pressed={activeGroup===k} onClick={()=>setGroup(k)}>
                     {k==='all'?'全部':k==='three'?'仅三卡':'至少 500 场'}
                   </button>)}
                   <small>{listed.length} 条</small>
@@ -113,12 +114,11 @@ export function matchingCombos(`))
     s=once(s,'Math.min(combos.length - visibleCount, 24)','Math.min(listed.length - visibleCount, 24)')
     s=once(s,'                {!combos.length && (',`                {!!combos.length && !listed.length && <p className="hb-blank">这个筛选条件下暂时没有记录。</p>}
                 {!combos.length && (`)
-    return once(s,'              </section>\n              {data.source.patch ===', '                </>}\n              </section>\n              {data.source.patch ===')
-  })
-  patch('NextAugmentPanel.tsx',s=>{
-    s=once(s,'            <p className="hb-hint">','            {!rows.some(row=>expanded===[...selected,row.id].join("-")) && <p className="hb-hint">')
-    s=once(s,'            </p>\n          </>','            </p>}\n          </>')
-    return s
+    s=between(s,'                {!combos.length && (','              </section>\n              {data.source.patch ===',
+      '                </>}\n')
+    s=once(s,'              <section className="hb-section">\n                <div className="hb-section-heading">\n                  <div>\n                    <h2>实测组合</h2>',
+      '              {combos.length>0 && <section className="hb-section">\n                <div className="hb-section-heading">\n                  <div>\n                    <h2>实测组合</h2>')
+    return once(s,'              </section>\n              {data.source.patch ===', '              </section>}\n              {data.source.patch ===')
   })
   const css='src/renderer/src/theme/explorer.css'
   write(css,read(css)+`

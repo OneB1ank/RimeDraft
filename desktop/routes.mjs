@@ -3,6 +3,7 @@ export function routes({read,write,once,between,asset}) {
   const components='src/renderer/src/components/'
   const hud='src/renderer/src/features/hud/components/'
   write('src/shared/formations.ts',asset('formations.ts'))
+  write('src/shared/observationLimits.ts',asset('observationLimits.ts'))
   write('src/main/ai/formationPlan.ts',asset('formationPlan.ts'))
   write(components+'FormationPanel.tsx',asset('FormationPanel.tsx'))
   function edit(file,...changes) {
@@ -88,10 +89,7 @@ export function routes({read,write,once,between,asset}) {
                     <h2>实测组合</h2>`],
     s=>between(s,'                {selected.length === 2 &&\n                  data.resg?.equipment','                {!combos.length && (',''))
   edit('src/renderer/src/theme/explorer.css',s=>s+`
-.rd-formation .rd-kit-label { color:#b6d1dd; font-size:.79rem; margin:.75rem 0 .15rem; }
 .rd-formation summary { width:fit-content; font-size:.78rem; padding:.44rem 0; color:var(--hb-pop); cursor:pointer; }
-.rd-formation .hb-hint { font-size:.76rem; padding-top:.35rem; }
-.rd-formation [data-rd-trio] small:first-child { color:#e2c992; }
 `)
   edit('src/renderer/src/features/settings/sections/MayhemPackageCard.tsx',
     ['ARAMKit {source.kitDate} · ARAMGG {source.trioDate}',`ARAMKit 基础 {source.kitDate}
@@ -100,39 +98,24 @@ export function routes({read,write,once,between,asset}) {
     ["' · ResG ' + source.resgDate","' · ResG ' + (source.linkVersion?'装备联动 ':'') + source.resgDate"])
   edit(components+'nextAugments.ts',
     ['  resg?: boolean','  recent?: boolean\n  resg?: boolean'],
+    ['  rarity?: AugmentRarity\n): NextAugment[]',`  rarity?: AugmentRarity,
+  minimum?: { pair: number; trio: number }
+): NextAugment[]`],
     ['data.resg?.singles ?? []].map(', 'data.resg?.singles ?? [], data.recentPairSingles ?? []].map('],
     ['supported[trio ? 1 : row.resg ? 2 : 0]','supported[trio ? 1 : row.resg ? 2 : row.recent ? 3 : 0]'],
-    ['for (const [ids, games, rate] of rows) {','for (const [index,[ids, games, rate]] of rows.entries()) {'],
+    ['for (const [ids, games, rate] of rows) {',`for (const [index,[ids, games, rate]] of rows.entries()) {
+      if (minimum && games < (kind === 'trio' ? minimum.trio : minimum.pair)) continue`],
     ['consider({ id: missing[0], kind, games, rate, partner, resg })',`consider({ id: missing[0], kind, games, rate, partner, resg,
         ...(rows===data.pairs && index<(data.recentPairCount ?? 0) ? {recent:true}: {}) })`])
   write(components+'CardEvidence.tsx',asset('CardEvidence.tsx'))
-  edit(components+'NextAugmentPanel.tsx',
-    s=>"import { CardEvidence } from './CardEvidence'\n"+s,
-    ['  const [rarity, setRarity]',"  const [expanded, setExpanded] = useGuideField('evidence:'+data.heroId,'')\n  const [rarity, setRarity]"],
-    ["'优先可靠三卡，再看场次'","'不同来源按场次排序'"],
-    ["? pairSource + ' · 仅有双卡'", "? pairSource + (rows.some(r=>r.trioContext) ? ' · 主要看双卡' : ' · 仅有双卡')"],
-    ['              const card = augments[row.id]',`              const card = augments[row.id]
-              const key=[...selected,row.id].join('-')
-              const open=expanded===key`],
-    ['                <div key={card.id} className=', '                <React.Fragment key={key}>\n                <div className='],
-    ['                  {!third && (',`                  {third && (
-                    <button type="button" className="hb-link" aria-expanded={open}
-                      aria-label={(open?'收起':'查看')+card.name+'的搭配依据'}
-                      onClick={()=>setExpanded(open?'':key)}>
-                      {open?'收起':'看依据'}
-                    </button>
-                  )}
-                  {!third && (`],
-    ['                </div>\n              )\n            })}', `                </div>
-                {third && open && <CardEvidence data={data} augments={augments} selected={selected} row={row} />}
-                </React.Fragment>
-              )
-            })}`])
+  write(components+'NextAugmentPanel.tsx',asset('NextAugmentPanel.tsx'))
   edit('src/renderer/src/theme/explorer.css',s=>s+`
 .rd-evidence { padding:.4rem .85rem .62rem; margin:.1rem 0 .4rem; background:#0b1622; border-inline-start:2px solid #4bc9bc; }
 .rd-evidence p { font-size:.74rem; color:#a3bbcd; line-height:1.55; padding-top:.35rem; }
 .rd-evidence-row { display:grid; grid-template-columns:minmax(5rem,1fr) minmax(5rem,auto) auto; align-items:center; gap:.72rem; padding:.28rem 0; color:#dae8f1; font-size:.79rem; }
 .rd-evidence-row>b { color:#8ce9dd; }
+.rd-evidence-row[data-rd-primary] { border-bottom:1px solid #203344; }
+.rd-evidence-row:not([data-rd-primary]) .hb-ratio strong { color:#dae8f1; }
 .rd-evidence-row>small { color:#a3bbcd; }
 .rd-evidence-row .hb-ratio strong { font-size:.88rem; }
 @media (max-width:1080px) {

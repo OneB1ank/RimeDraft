@@ -8,6 +8,8 @@ import { ChoiceWindow } from '../src/renderer/src/components/ChoiceWindow'
 import { featuredCombos, matchingCombos } from '../src/renderer/src/components/guideRows'
 import { restoreGuide } from '../src/renderer/src/hooks/sleepState'
 import { CardEvidence } from '../src/renderer/src/components/CardEvidence'
+import { recommendationSamples } from '@shared/observationLimits'
+import { NextAugmentPanel } from '../src/renderer/src/components/NextAugmentPanel'
 import { nextAugments } from '../src/renderer/src/components/nextAugments'
 import { FormationPanel } from '../src/renderer/src/components/FormationPanel'
 import { kitText, componentText } from '../src/shared/itemText'
@@ -22,10 +24,11 @@ const data:MayhemGuide={
   resg:{date:'2026-12-22',pairs:[],singles:[],equipment:{},
     kits:{'1068-1373':[[['3118','4005'],2111,0.443391757]]}}
 }
-it('separates an exact small triple from equipment without arrows or ordering claims',()=>{
+it('shows only measured gear in the equipment section, never the candidate trio again',()=>{
   const html=renderToStaticMarkup(<FormationPanel data={data} selected={['1373','1068']}
     augments={seed.augments} items={seed.items}/>)
-  for(const label of ['完整三卡','小样本','405','77.53%','残疫','帝国指令','44.34%','先后未知','分开统计']) expect(html).toContain(label)
+  for(const label of ['已选双卡的常见装备','2,111','残疫','帝国指令','44.34%','先后未知']) expect(html).toContain(label)
+  expect(html).not.toMatch(/三卡|77\.53%|405场|ARAMGG/)
   expect(html).toContain('lucide-plus')
   expect(html).not.toContain('lucide-chevron-right')
   expect(renderToStaticMarkup(<FormationPanel data={data} selected={['2087','1206']}
@@ -33,7 +36,9 @@ it('separates an exact small triple from equipment without arrows or ordering cl
 })
 it('keeps the partner, actual pieces and gold visible in the badge and shopping row',()=>{
   const row='配缩小引擎共现 · 帝国指令 + 残疫 + 视界专注'
-  expect(kitText(row,'缩小引擎')).toBe('共现·帝国指令+残疫+视界专注')
+  expect(kitText(row,'缩小引擎')).toBe('常配 帝国指令+残疫+视界专注')
+  expect(kitText('双卡共现 · 残疫 + 帝国指令','循环往复')).toBe('常配 残疫+帝国指令')
+  expect(kitText('双卡补强 · 帝国指令','循环往复')).toBe('补 帝国指令')
   for (const other of ['缩小','循环往复',undefined]) {
     expect(kitText(row,other)).toBe('配缩小引擎共现·帝国指令+残疫+视界专注')
   }
@@ -78,7 +83,21 @@ it('identifies both pair cohorts and the exact triple without inventing or addin
   expect(html).not.toContain('135,842')
   const noTrio=render({...sample,trios:[]})
   expect(noTrio).not.toContain('77.53%')
-  expect(noTrio).toContain('没有这三张')
+  expect(noTrio).not.toMatch(/三卡|没有这三张|同时匹配两张|ARAMGG/)
+  expect(html.indexOf('70,481')).toBeLessThan(html.indexOf('405'))
+  for(const value of ['70,481','405','77.53%','64.51%','63.13%']) expect(html.split(value)).toHaveLength(2)
+  expect(renderToStaticMarkup(<CardEvidence data={sample} augments={seed.augments}
+    selected={['1373','1373']} row={row}/>)).toBe('')
+  const collapsed=renderToStaticMarkup(<NextAugmentPanel data={sample} augments={seed.augments}
+    selected={selected} onPick={()=>{}}/>)
+  expect(collapsed).toContain('64.51%')
+  expect(collapsed).not.toMatch(/77\.53%|405场|另有三卡|小样本|排序兼顾|分开看/)
+  const trusted=nextAugments(sample,seed.augments,selected,undefined,recommendationSamples)
+  expect(trusted[0]).toMatchObject({kind:'partial',partner:'1373',games:70481})
+  const sparse={...sample,pairs:[],recentPairCount:0}
+  expect(nextAugments(sparse,seed.augments,selected,undefined,recommendationSamples)
+    .every(row=>row.kind==='round')).toBe(true)
+  expect(sparse.trios[0][1]).toBe(405)
 })
 it('discards invalid, stale and oversized sleep controls',()=>{
   for(const body of [undefined, 1, '{', '{"hero":"unknown"}', ' '.repeat(8193)])
@@ -223,7 +242,10 @@ it('requires the current candidate and two distinct confirmed partners for a mea
   }
   for (const patch of [{hasConflict:true},{referenceOnly:true},{excluded:true},{comboSample:undefined}])
     expect(show(held,patch)).not.toContain('三卡')
-  expect(show(held,{},true,true)).not.toContain('三卡')
+  const replacement=show(held,{rerollAction:'reroll'},true,true)
+  expect(replacement).toContain('选后三卡')
+  expect(replacement).toContain('首选')
+  expect(replacement).not.toMatch(/重随|已刷|有余再刷/)
   const small={...trio,games:405}
   expect(show(held,{comboSample:small,secondaryCombo:pair})).toContain('双卡 · 易损')
   expect(show(held,{comboSample:small,secondaryCombo:pair})).not.toContain('三卡')
