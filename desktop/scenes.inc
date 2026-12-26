@@ -1,6 +1,28 @@
   if(profiling) await check('HUD-only, disconnected tray and real window restoration',async()=>{
     runtime.mainWindow=null
     await profile('hudOnly')
+    // Diagnostic only. Use a test window with no game and no simulated
+    // clicks. Compare the normal cursor loop with a paused loop in ABBA
+    // order, after the unmodified HUD-only measurement has been recorded.
+    const hitTest=[]
+    try {
+      for(const enabled of [true,false,false,true]) {
+        if (enabled) startHudCursorHitTestLoop()
+        else stopHudCursorHitTestLoop()
+        await wait(200)
+        const before=readProcesses()
+        const started=performance.now()
+        await wait(3000)
+        const after=readProcesses()
+        const span=performance.now()-started
+        const host=after.filter(p=>p.pid===process.pid)
+        hitTest.push({enabled,span,hostMsPerSec:1000*cpuUsed(before,host)/span,
+          treeMsPerSec:1000*cpuUsed(before,after)/span,
+          privateMiB:after.reduce((n,p)=>n+p.privateMiB,0)})
+      }
+    } finally { startHudCursorHitTestLoop() }
+    results.cursorProbe=hitTest
+    console.log('RD_CURSOR',JSON.stringify(hitTest))
     runtime.simulatorActive=false
     runtime.gameState={...runtime.gameState,connectionMode:'disconnected',
       simulatorScene:undefined,cardSlots:[],candidateAugmentIds:[]}

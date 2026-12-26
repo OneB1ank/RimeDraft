@@ -16,6 +16,7 @@ export function instrument({read,write,once,fixture}) {
     write(file,s.slice(0,a)+marker+'\n'+flags()+s.slice(b))
     return
   }
+  s="import {startHudCursorHitTestLoop,stopHudCursorHitTestLoop} from '../../src/main/window/hudInteraction'\n"+s
   s="import {scheduleIdleHudHibernation,clearHudIdleDestroyTimer,showMainWindow} from '../../src/main/window/windowManager'\n"+s
   s=once(s,'// Pin only',marker+'\n'+flags()+'// Pin only')
   s=once(s,'  async function settleImages',fixture('profile')+'\n  async function settleImages')

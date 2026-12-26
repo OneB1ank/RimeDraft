@@ -43,7 +43,7 @@
     // Record garbage-collection time separately to expose occasional spikes.
     if (stage==='hudOnly' || stage==='tray' || stage==='both' || stage==='sleep') {
       const {PerformanceObserver}=await import('node:perf_hooks')
-      const periods:Array<{span:number;cpuMsPerSec:number;byRole:(string|number)[][];gcMs:number}>=[]
+      const periods:Array<{span:number;cpuMsPerSec:number;byRole:(string|number)[][];gcMs:number;privateMiB:number}>=[]
       let gc=0
       const observer=new PerformanceObserver(rows=>{
         for(const row of rows.getEntries()) gc+=row.duration
@@ -59,7 +59,7 @@
           const span=performance.now()-started
           const cpuMsPerSec=cpuUsed(before,after)*1000/span
           const byRole=after.map(p=>[p.role,cpuUsed(before,[p])*1000/span])
-          periods.push({span,cpuMsPerSec,byRole,gcMs:gc})
+          periods.push({span,cpuMsPerSec,byRole,gcMs:gc,privateMiB:after.reduce((n,p)=>n+p.privateMiB,0)})
         }
       } finally { observer.disconnect() }
       const ordered=periods.slice().sort((a,b)=>a.cpuMsPerSec-b.cpuMsPerSec)
