@@ -83,13 +83,14 @@ export function matchingCombos(`))
   })
   const css='src/renderer/src/theme/explorer.css'
   write(css,read(css)+`
-.rd-choices { padding-block:0; margin-block:.35rem; --row:2.4rem; position:relative; overflow-anchor:none; align-content:start; scrollbar-gutter:stable; }
+.rd-choices { padding-block:0; margin-block:.35rem; --row:round(up,2.4rem,1px); position:relative; overflow-anchor:none; align-content:start; scrollbar-gutter:stable; }
 .rd-choices .rd-ruler { height:var(--row); position:absolute; inset:0 auto auto 0; width:1px; visibility:hidden; pointer-events:none; }
 .rd-choices::before,.rd-choices::after { content:''; display:block; grid-column:1/-1; }
 .rd-choices::before { height:calc(var(--before)*var(--row)); }
 .rd-choices::after { height:calc(var(--after)*var(--row)); }
 .rd-choices [data-rd-choice] { height:var(--row); min-width:0; }
 .rd-choices [data-rd-choice]>button { height:100%; }
+.rd-choices [data-rd-choice]>button:focus-visible { outline:2px solid var(--hb-pop); outline-offset:-2px; }
 .rd-choices .hb-blank { grid-column:1/-1; }
 .rd-groups { gap:.32rem; flex-wrap:wrap; padding:0 0 .6rem; }
 .rd-groups small { margin-left:auto; }

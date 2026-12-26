@@ -5,6 +5,9 @@ import { optimizePack } from './packCache.mjs'
 import { brand } from './brand.mjs'
 import { hibernate } from './hibernate.mjs'
 import { catalog } from './catalog.mjs'
+import { createRequire } from 'node:module'
+import { lightSearch } from './lightSearch.mjs'
+import { ocrFrames } from './ocrFrames.mjs'
 import { optimizeMatcher } from './ocrMatcher.mjs'
 import { readability } from './readability.mjs'
 import { routes } from './routes.mjs'
@@ -76,7 +79,9 @@ function finish() {
   routes(context)
   readability(context)
   optimizeMatcher(context)
+  ocrFrames(context)
   catalog(context)
+  lightSearch({...context,pinyin:createRequire(join(plus,'package.json'))('pinyin-pro').pinyin})
   native(context)
   for (const name of ['rimeFormation.test.ts','rimeView.test.tsx'])
     write('tests/'+name,asset(name))
@@ -111,6 +116,11 @@ function finish() {
     "src/renderer/index.html",
     "src/renderer/src/App.tsx",
     "src/renderer/src/MainWorkspace.tsx",
+    "src/renderer/src/components/AugmentDex.tsx",
+    "src/renderer/src/components/CommandPalette.tsx",
+    "src/renderer/src/components/CommandItemDetail.tsx",
+    "src/renderer/src/components/commandItemSearch.ts",
+    "src/renderer/src/components/PurchaseTable.tsx",
     "src/renderer/src/components/GuideOverview.tsx",
     "src/renderer/src/components/guideRows.ts",
     "src/renderer/src/components/HeroGuide.tsx",

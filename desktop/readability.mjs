@@ -14,6 +14,12 @@ export function readability({read,write,asset,once}) {
   modify('HudTopControlBar','missingIcon',s=>once(s,'<img src={nextItem.iconUrl} alt=""',
     '<img onError={missingIcon} src={nextItem.iconUrl} alt={nextItem.name}'))
   modify('HudSimulatorUnderlay','missingIcon',s=>{
+    // The simulator uses scaled-down boxes at 720p. Keep the example
+    // title readable, including longer names and narrower four-card layouts.
+    s=once(s,'Math.max(11, Math.round(17 * box.uiScale))',
+      'Math.max(11,Math.min(Math.max(18,Math.round(22*box.uiScale)),Math.floor((box.titleBand.width-24)/Math.max(1,meta.name.length))))')
+    s=once(s,'className="font-bold text-[#F0E6D2] truncate"',
+      'data-rd-sim-title="" title={meta.name} className="font-semibold leading-tight text-[#F0E6D2] truncate"')
     s=once(s,'src={meta.iconUrl}\n                              alt=""','src={meta.iconUrl} onError={missingIcon}\n                              alt={meta.name}')
     return s.replaceAll(/src=\{(ah|hero)\.avatarUrl\}/g,'src={$1.avatarUrl} onError={missingIcon}')
   })

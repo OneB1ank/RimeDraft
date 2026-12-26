@@ -101,7 +101,7 @@ jobs:
         run: |
           pnpm typecheck
           if ($LASTEXITCODE) { throw 'typecheck' }
-          pnpm exec vitest run tests/rimeParity.test.ts tests/rimeFormation.test.ts tests/rimeView.test.tsx tests/mayhem tests/rimeMatcher.test.ts tests/ocr.regression.test.ts tests/winrtNativeHelper.v110.test.ts tests/winrtNativeProtocol.v110.test.ts tests/ocrEngineRouter.regression.test.ts
+          pnpm exec vitest run tests/rimeParity.test.ts tests/rimeFormation.test.ts tests/rimeView.test.tsx tests/mayhem tests/rimeMatcher.test.ts tests/rimeFrames.test.ts tests/rimeIndex.test.ts tests/commandPalette.v106.test.tsx tests/fountainItemStrip.tier1.test.tsx tests/ocr.regression.test.ts tests/winrtNativeHelper.v110.test.ts tests/winrtNativeProtocol.v110.test.ts tests/ocrEngineRouter.regression.test.ts
           if ($LASTEXITCODE) { throw 'recommendation regression' }
       - name: Build and exercise RimeDraft renderer, shortcuts, OCR and transparent HUD
         working-directory: .plus-build

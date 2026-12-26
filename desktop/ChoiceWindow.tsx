@@ -1,4 +1,5 @@
 import React, { useLayoutEffect, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import { catalogWindow } from '../hooks/catalogWindow'
 
 type Props = {
@@ -11,7 +12,6 @@ type Props = {
 // rows, not individual card offsets, so the final odd card remains reachable.
 export function ChoiceWindow({cards,filter,children}:Props) {
   const ref=useRef<HTMLDivElement>(null)
-  const focus=useRef(-1)
   const [range,setRange]=useState({first:0,last:24,top:0,bottom:0})
   const count=cards.length
   useLayoutEffect(()=>{
@@ -60,10 +60,13 @@ export function ChoiceWindow({cards,filter,children}:Props) {
       if (!Object.hasOwn(jumps,event.key)) return
       event.preventDefault()
       const index=Math.max(0,Math.min(count-1,jumps[event.key]))
-      const found=host.querySelector<HTMLButtonElement>('[data-rd-choice="'+index+'"] button')
-      if (found) found.focus({preventScroll:true})
-      else focus.current=index
-      update(host.scrollTop,index)
+      // The newly focused node may be several screens outside the mounted
+      // range. Commit keyboard jumps before transferring focus. A scroll
+      // event queued by the previous key must not consume this request.
+      const selector='[data-rd-choice="'+index+'"] button'
+      if (host.querySelector(selector)) update(host.scrollTop,index)
+      else flushSync(()=>update(host.scrollTop,index))
+      host.querySelector<HTMLButtonElement>(selector)?.focus({preventScroll:true})
     }
     measure()
     const resize=new ResizeObserver(measure)
@@ -73,17 +76,10 @@ export function ChoiceWindow({cards,filter,children}:Props) {
     host.addEventListener('keydown',key)
     return ()=>{
       resize.disconnect()
-      focus.current=-1
       host.removeEventListener('scroll',scroll)
       host.removeEventListener('keydown',key)
     }
   },[count,filter])
-  useLayoutEffect(()=>{
-    if (focus.current>=0) {
-      ref.current?.querySelector<HTMLButtonElement>('[data-rd-choice="'+focus.current+'"] button')?.focus({preventScroll:true})
-      focus.current=-1
-    }
-  },[range])
   const from=range.first<count ? range.first : 0
   const to=Math.min(count,Math.max(from+1,range.last))
   return <div className="hb-choices rd-choices" ref={ref} data-count={count}

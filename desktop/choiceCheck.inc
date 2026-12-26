@@ -11,7 +11,9 @@
             document.activeElement.dispatchEvent(new KeyboardEvent('keydown',{key,bubbles:true,cancelable:true}))
             await tick()
             const b=document.activeElement.getBoundingClientRect(),p=box.getBoundingClientRect()
-            if (b.top<p.top-1 || b.bottom>p.bottom+1) throw Error('Offscreen choice: '+JSON.stringify({b,p,key}))
+            if (b.top<p.top-1 || b.bottom>p.bottom+1) throw Error('Offscreen choice: '+JSON.stringify({b,p,key,focused:document.activeElement.outerHTML.slice(0,90),scroll:box.scrollTop,
+              size:box.scrollHeight,first:box.querySelector('[data-rd-choice]')?.dataset.rdChoice,
+              last:[...box.querySelectorAll('[data-rd-choice]')].at(-1)?.dataset.rdChoice}))
             return Number(document.activeElement.parentElement.dataset.rdChoice)
           }
           box.querySelector('button').focus({preventScroll:true})
@@ -20,6 +22,12 @@
           const page=await move('PageDown')
           const end=await move('End')
           const home=await move('Home')
+          for(const key of ['End','Home','End','Home']) {
+            document.activeElement.dispatchEvent(new KeyboardEvent('keydown',{key,bubbles:true,cancelable:true}))
+            const at=Number(document.activeElement.parentElement?.dataset.rdChoice)
+            if (at!==(key==='End'?count-1:0)) throw Error('Lost keyboard focus at '+key+' '+at)
+          }
+          await tick()
           return {count,mounted,end,home,first,grid,page,same:first===box.querySelector('button').title}
         })()`)
         const result=await probe()
