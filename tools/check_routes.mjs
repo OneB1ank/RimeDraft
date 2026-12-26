@@ -69,6 +69,32 @@ assert.ok(pack?.compatible(seed))
 const base=pack.withProfiles(seed)
 const state=(myHeroId,pickedAugmentIds,currentItemIds=[])=>({myHeroId,pickedAugmentIds,currentItemIds})
 const report={examples:[],tiers:{},candidatePairs:0,matched:0,afterFirstItem:0,smallest:Infinity,heroes:0,boostable:0}
+
+const {purchaseChoices}=await import('audit:src/main/ai/purchaseEvidence.ts')
+const {planFountainSubItems}=await import('audit:src/main/ai/subItemPlanner.ts')
+// A 429-game augment route used to claim the same items before the
+// UI rejected it. The surviving route belongs to the whole champion.
+const annie=await pack.forHero(base,'1')
+const held='1002'
+assert.equal(base.augments[held].name,'尖端发明家')
+const weak=annie.mayhem.builds[held].routes.find(([kind,order,n])=>
+  kind==='ap' && order[0]==='3118' && n===429)
+assert.deepEqual(weak,['ap',['3118','4646','4645'],429,.4382])
+const steps=[]
+for(let i=0;i<3;i++) {
+  const owned=weak[1].slice(0,i)
+  const options=purchaseChoices(annie,state('1',[held],owned),'1','AP')
+  assert.ok(options.every(row=>row.games>=500))
+  const ref=options.find(row=>row.itemId===weak[1][i])
+  assert.ok(ref && ref.augmentId===undefined && ref.games===77635 && ref.winRate===.4889)
+  assert.deepEqual(ref.order,['3118','4646','4645'])
+  steps.push({item:base.items[ref.itemId].name,games:ref.games,scope:'champion'})
+}
+const balance=(gold,extra)=>planFountainSubItems(base,'4628',[],gold,extra).shortfallAfterComponents
+const goldChecks=[balance(2400),balance(1200,'3916')]
+assert.deepEqual(goldChecks,[300,2300])
+report.purchases={steps,goldChecks}
+
 const cases=[
   ['22',['1068','1373'],'AP',2111,['3118','4005']],
   ['13',['1311','3036'],'AP',3502,['3089','6657']],
