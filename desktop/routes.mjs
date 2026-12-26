@@ -38,6 +38,10 @@ export function routes({read,write,once,between,asset}) {
     ["  const afterBoundState = state",`  if (ev.formation?.games && ev.routePreview)
     return '路线 · ' + ev.routePreview.title.replace(/^若选【.*?】：/, '')
   const afterBoundState = state`])
+  edit('src/main/ai/augmentPairEvidence.ts',
+    s=>"import { recommendationSamples } from '@shared/observationLimits'\n"+s,
+    ['!(row.games >= 100 && row.wins >= 0 && row.wins <= row.games)',
+     '!(row.games >= recommendationSamples.pair && row.wins >= 0 && row.wins <= row.games)'])
   edit('src/main/ai/augmentScoring.ts',
     s=>"import { previewFormation } from './formationPlan'\n"+s,
     ['      comboSample: result.comboSample,',`      formation: preview && !result.hasConflict && !state.selectedArchetypeId &&
@@ -96,17 +100,7 @@ export function routes({read,write,once,between,asset}) {
             {source.pairDate && ' · 双卡更新 ' + source.pairDate}
             {' · ARAMGG 三卡 ' + source.trioDate}`],
     ["' · ResG ' + source.resgDate","' · ResG ' + (source.linkVersion?'装备联动 ':'') + source.resgDate"])
-  edit(components+'nextAugments.ts',
-    ['  resg?: boolean','  recent?: boolean\n  resg?: boolean'],
-    ['  rarity?: AugmentRarity\n): NextAugment[]',`  rarity?: AugmentRarity,
-  minimum?: { pair: number; trio: number }
-): NextAugment[]`],
-    ['data.resg?.singles ?? []].map(', 'data.resg?.singles ?? [], data.recentPairSingles ?? []].map('],
-    ['supported[trio ? 1 : row.resg ? 2 : 0]','supported[trio ? 1 : row.resg ? 2 : row.recent ? 3 : 0]'],
-    ['for (const [ids, games, rate] of rows) {',`for (const [index,[ids, games, rate]] of rows.entries()) {
-      if (minimum && games < (kind === 'trio' ? minimum.trio : minimum.pair)) continue`],
-    ['consider({ id: missing[0], kind, games, rate, partner, resg })',`consider({ id: missing[0], kind, games, rate, partner, resg,
-        ...(rows===data.pairs && index<(data.recentPairCount ?? 0) ? {recent:true}: {}) })`])
+  write(components+'nextAugments.ts',asset('nextAugments.ts'))
   write(components+'CardEvidence.tsx',asset('CardEvidence.tsx'))
   write(components+'NextAugmentPanel.tsx',asset('NextAugmentPanel.tsx'))
   edit('src/renderer/src/theme/explorer.css',s=>s+`

@@ -94,7 +94,7 @@ for (const [hero,ids,style,games,items] of cases) {
   }
   const next=nextAugments(bundle.mayhem,base.augments,ids)
   report.examples.push({hero:base.heroes[hero].name,style,description:route.detail,follow:follow.label,completed:extra?.label,
-    next:next.map(v=>[base.augments[v.id].name,v.kind,v.games,v.trioContext?.games])})
+    next:next.map(v=>[base.augments[v.id].name,v.kind,v.games,v.rate])})
 }
 if (nativeCore) {
   const {computeLocalTacticalAdvice}=await import('audit:src/main/ai/tacticalEngine.ts')

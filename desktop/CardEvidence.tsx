@@ -1,3 +1,4 @@
+import { recommendationSamples } from '@shared/observationLimits'
 import React from 'react'
 import type { AugmentMeta } from '@shared/types'
 import type { ComboObservation, MayhemGuide } from '@shared/mayhem'
@@ -22,7 +23,7 @@ export function CardEvidence({data,augments,selected,row}:Props) {
   const suffix=(date?:string)=>date?' · '+date.slice(5).replace('-','/'):''
   const lines:{key:string;label:string;source:string;sample:ComboObservation;primary:boolean}[]=[]
   const triple=data.trios.find(v=>matches(v,cards))
-  if (triple) lines.push({key:'trio',label:'同时匹配两张',source:'ARAMGG'+suffix(data.source.trioDate),
+  if (triple) lines.push({key:'trio',label:'三卡',source:'ARAMGG'+suffix(data.source.trioDate),
     sample:triple,primary:row.kind==='trio'})
   for (const partner of selected) {
     const ids=[partner,row.id]
@@ -42,7 +43,8 @@ export function CardEvidence({data,augments,selected,row}:Props) {
       <div className="rd-evidence-row" data-rd-primary={primary || undefined} key={key}>
         {primary ? <b>{label}</b> : <span>{label}</span>}
         <small>{source}</small>
-        <SampleLabel games={sample[1]} rate={sample[2]}/>
+        <SampleLabel games={sample[1]} rate={sample[2]}
+          minimum={sample[0].length===3?recommendationSamples.trio:recommendationSamples.pair}/>
       </div>)}
     {lines.length>1 && <p>各组对局可能重叠，场次不能相加。</p>}
   </div>

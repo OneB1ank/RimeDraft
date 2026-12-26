@@ -162,7 +162,54 @@ export function readability({read,write,asset,once,between}) {
   tests=once(tests,"    expect(flat(render(['1373', '2018'], { ...data, trios: [] }))).toContain('仅有双卡')",`    const pairOnly = flat(render(['1373','2018'],{ ...data,trios:[] }))
     expect(pairOnly).toContain('双卡')
     expect(pairOnly).not.toMatch(/三卡|仅三卡|同时匹配两张|另有/)`)
+  tests=between(tests,'    expect(third).toEqual([',"    expect(advise(['2087', '1373']",
+    `    expect(third).toEqual([])
+    expect(matchingCombos(data,['1373','2087']).some(v=>v.games===223)).toBe(true)
+    const enough:typeof data.trios = [[['1373','2018','2087'],1000,.64]]
+    expect(advise(['1373','2087'],{...data,trios:enough})).toEqual([
+      expect.objectContaining({id:'2018',kind:'trio',games:1000,rate:.64})
+    ])
+`)
+  tests=once(tests,"      kind: 'partial',\n      trioContext: { games: 223 }","      kind: 'partial'")
+  tests=once(tests,'prefers established records and keeps small samples in order of support',
+    'prefers established records and leaves weak observations in the archive')
+  tests=once(tests,"      ['2087', 53036],\n      ['1030', 405],\n      ['2018', 223]",
+    "      ['2087', 53036]")
+  tests=once(tests,`      '53,036',
+      '223',
+      '64.25%',
+      '87.44%',
+      'ARAMKit',
+      'ARAMGG',`,`      '53,036',
+      '64.25%',
+      '查看全部记录',
+      'ARAMKit',`)
+  tests=once(tests,"    const text = flat(html)\n    for (const term of [\n      '53,036',",`    const text = flat(html)
+    expect(text).not.toMatch(/三卡|87[.]44%|223|ARAMGG/)
+    expect(text.match(/53,036/g)).toHaveLength(1)
+    for (const term of [
+      '53,036',`)
+  tests=once(tests,"    expect(text).toContain('强化优选')",`    expect(text).not.toMatch(/三卡|87[.]44%|ARAMGG/)
+    expect(text).toContain('强化优选')`)
   write(workspace,tests)
+
+  const scoring='tests/mayhemScoring.test.ts'
+  let evidence=once(read(scoring),
+    "    expect(trio.secondaryCombo).toMatchObject({ games: 223, winRate: 0.8744, source: 'ARAMGG' })",
+    "    expect(trio.secondaryCombo).toBeUndefined()")
+  evidence=between(evidence,'    expect(alone.comboSample?.games).toBe(223)',
+    "    expect(evaluate(bundle, ['1373']).comboSample)",`    expect(alone.comboSample).toBeUndefined()
+    bundle.mayhem.trios=[]
+    const absent=evaluate(bundle,['1373','2018'])
+    expect(alone.adjustmentBuckets?.combo).toBe(absent.adjustmentBuckets?.combo)
+    expect(alone.rankingScore).toBe(absent.rankingScore)
+`)
+  evidence=between(evidence,"    expect(evaluate(bundle, ['1373', '2018', '1030']).secondaryCombo)",
+    "    bundle.mayhem.pairs[0][2] = 0.31",`    bundle.mayhem.trios[0]=[['1373','2018','2087'],1000,.65]
+    expect(evaluate(bundle,['1373','2018']).secondaryCombo).toMatchObject({games:1000,partial:false})
+    expect(evaluate(bundle,['1373','2018','1030']).secondaryCombo).toBeUndefined()
+`)
+  write(scoring,evidence)
 
   // The DOM now uses one inherited width and zoom. Verify the same live
   // four-slot gap with the actual row footprint rather than parsing a

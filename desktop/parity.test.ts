@@ -18,7 +18,7 @@ it('every Plus hero guide still has identical ranking, items and labels',()=>{
   expect(guide(alternate,some)).toEqual(original(alternate,some))
 },30000)
 
-it('double and triple choices preserve Plus evidence, labels and conflict handling',()=>{
+it('preserves Plus scoring on precisely the eligible hand and sample subset',()=>{
   let calls = 0
   for (const n of [151,405,500,2000,50000]) for (const g of [300,500,8000]) {
     for (const baseline of [0,299,300,800]) for (const rate of [0.3,0.58,0.77]) {
@@ -33,7 +33,13 @@ it('double and triple choices preserve Plus evidence, labels and conflict handli
       }} as unknown as SeedBundle
       for(const keys of [[],['2'],['2','3'],['3','2'],['2','3','4'],['4','3'],['5']]){
         const partners=keys.map(id=>({id}))
-        expect(joint(bundle,'22','1',partners)).toEqual(reference(bundle,'22','1',partners))
+        // Use the original implementation on a separately filtered oracle.
+        // Its original raw thresholds allowed 151-game triples to affect picks.
+        const eligible={...data,pairs:g>=500 ? data.pairs : [],
+          resg:{...data.resg!,pairs:g>=500 ? data.resg!.pairs : []},
+          trios:n>=1000 && partners.length===2 ? data.trios : []}
+        const expected=reference({...bundle,mayhem:eligible},'22','1',partners)
+        expect(joint(bundle,'22','1',partners)).toEqual(expected)
         calls++
       }
     }
@@ -86,4 +92,24 @@ it('invalidates mutable cohorts and reuses only complete immutable snapshots',as
   expect(Object.isFrozen(data.pairs[0][0])).toBe(true)
   expect(Object.isFrozen(data.overall[1])).toBe(true)
   expect(choose()?.points).toBeLessThan(0)
+})
+
+it('uses identical thresholds in the scoring index and viewer without mutating archived rows',async()=>{
+  const {jointScores}=await import('../src/main/data/rustCore')
+  const singles=[['1',50000,.50],['2',50000,.5],['3',40000,.54]]
+  const data=Object.freeze({overall:singles,trioSingles:singles,
+    pairs:[[['1','2'],499,.99]],trios:[[['1','2','3'],999,.99]]
+  }) as unknown as MayhemObservations
+  const picked=[{id:'2'},{id:'3'}]
+  expect(jointScores(data,'1',picked)).toBeUndefined()
+  expect(data.pairs[0][1]).toBe(499)
+  expect(data.trios[0][1]).toBe(999)
+  const pair:MayhemObservations={...data,pairs:[[['1','2'],500,.65]]}
+  expect(jointScores(pair,'1',picked)?.sample.games).toBe(500)
+  expect(jointScores(pair,'1',picked)?.secondary).toBeUndefined()
+  const both:MayhemObservations={...pair,trios:[[['1','2','3'],1000,.68]]}
+  const answer=jointScores(both,'1',picked)!
+  expect([answer.sample.games,answer.secondary?.games].sort((a,b)=>Number(a)-Number(b))).toEqual([500,1000])
+  expect(jointScores(both,'1',[...picked,{id:'4'}])?.secondary).toBeUndefined()
+  expect(jointScores(both,'1',[{id:'3'},{id:'4'}])).toBeUndefined()
 })

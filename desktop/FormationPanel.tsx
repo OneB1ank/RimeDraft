@@ -29,7 +29,7 @@ export function FormationPanel({data,selected,augments,items}:Props) {
     return <div key={ids.join('-')} className="hb-row hb-route-row" data-rd-kit-row="">
       <span className="hb-route-label">{ids.length===2?'两件套':'三件套'}</span>
       <ItemLine ids={ids} items={items} ordered={false} compact />
-      <SampleLabel games={games} rate={rate} />
+      <SampleLabel games={games} rate={rate} minimum={min} />
     </div>
   }
   return <section className="hb-section rd-formation" aria-label="常见装备">

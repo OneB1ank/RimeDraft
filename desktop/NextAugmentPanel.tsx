@@ -1,4 +1,3 @@
-import { recommendationSamples } from '@shared/observationLimits'
 import { CardEvidence } from './CardEvidence'
 import { useGuideField } from '../hooks/sleepState'
 import React, { useMemo } from 'react'
@@ -21,7 +20,7 @@ export function NextAugmentPanel({ data, augments, selected, onPick }: Props) {
   const [expanded, setExpanded] = useGuideField('evidence:'+data.heroId,'')
   const [rarity, setRarity] = useGuideField<AugmentRarity | undefined>('tier:'+data.heroId,undefined)
   const rows = useMemo(
-    () => nextAugments(data, augments, selected, rarity, recommendationSamples),
+    () => nextAugments(data, augments, selected, rarity),
     [data, augments, selected, rarity]
   )
   const third = selected.length === 2
@@ -66,9 +65,8 @@ export function NextAugmentPanel({ data, augments, selected, onPick }: Props) {
               const inspect=third && row.kind!=='round'
               const open=inspect && expanded===key
               const source=row.kind==='trio'?'ARAMGG':row.resg?'ResG':'ARAMKit'
-              const detail=row.partner ? '双卡 · 搭配'+augments[row.partner].name
-                : row.kind==='trio' ? '完整三卡' : row.focus
-                  ? '共同侧重'+row.focus : ''
+              const detail=row.partner ? '双卡 · '+augments[row.partner].name
+                : row.kind==='trio' ? '完整三卡' : row.kind==='pair' ? '双卡' : ''
               return <React.Fragment key={key}>
                 <div className={'hb-row hb-next-row hb-'+card.rarity}>
                   {rows.length>1 && <span className="hb-next-order">{index ? '备选' : '首选'}</span>}

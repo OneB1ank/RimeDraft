@@ -8,7 +8,6 @@ import { ChoiceWindow } from '../src/renderer/src/components/ChoiceWindow'
 import { featuredCombos, matchingCombos } from '../src/renderer/src/components/guideRows'
 import { restoreGuide } from '../src/renderer/src/hooks/sleepState'
 import { CardEvidence } from '../src/renderer/src/components/CardEvidence'
-import { recommendationSamples } from '@shared/observationLimits'
 import { NextAugmentPanel } from '../src/renderer/src/components/NextAugmentPanel'
 import { nextAugments } from '../src/renderer/src/components/nextAugments'
 import { FormationPanel } from '../src/renderer/src/components/FormationPanel'
@@ -74,7 +73,7 @@ it('identifies both pair cohorts and the exact triple without inventing or addin
     source:{...data.source,pairDate:'2026-12-25'},recentPairCount:2,
     pairs:[[['1373','2087'],70481,.6451],[['1068','2087'],65361,.6313]]}
   const row=nextAugments(sample,seed.augments,selected)[0]
-  expect(row).toMatchObject({id:'2087',kind:'partial',games:70481,trioContext:{games:405}})
+  expect(row).toMatchObject({id:'2087',kind:'partial',games:70481,partner:'1373'})
   const render=(d:MayhemGuide)=>renderToStaticMarkup(
     <CardEvidence data={d} augments={seed.augments} selected={selected} row={row}/>)
   const html=render(sample)
@@ -85,6 +84,10 @@ it('identifies both pair cohorts and the exact triple without inventing or addin
   expect(noTrio).not.toContain('77.53%')
   expect(noTrio).not.toMatch(/三卡|没有这三张|同时匹配两张|ARAMGG/)
   expect(html.indexOf('70,481')).toBeLessThan(html.indexOf('405'))
+  const larger=render({...sample,trios:[[['1068','1373','2087'],999,.82]]})
+  expect(larger).toContain('小样本')
+  expect(larger.split('82.00%')).toHaveLength(2)
+  expect(render({...sample,trios:[[['1068','1373','2087'],1000,.66]]})).not.toContain('小样本')
   for(const value of ['70,481','405','77.53%','64.51%','63.13%']) expect(html.split(value)).toHaveLength(2)
   expect(renderToStaticMarkup(<CardEvidence data={sample} augments={seed.augments}
     selected={['1373','1373']} row={row}/>)).toBe('')
@@ -92,10 +95,8 @@ it('identifies both pair cohorts and the exact triple without inventing or addin
     selected={selected} onPick={()=>{}}/>)
   expect(collapsed).toContain('64.51%')
   expect(collapsed).not.toMatch(/77\.53%|405场|另有三卡|小样本|排序兼顾|分开看/)
-  const trusted=nextAugments(sample,seed.augments,selected,undefined,recommendationSamples)
-  expect(trusted[0]).toMatchObject({kind:'partial',partner:'1373',games:70481})
   const sparse={...sample,pairs:[],recentPairCount:0}
-  expect(nextAugments(sparse,seed.augments,selected,undefined,recommendationSamples)
+  expect(nextAugments(sparse,seed.augments,selected)
     .every(row=>row.kind==='round')).toBe(true)
   expect(sparse.trios[0][1]).toBe(405)
 })
@@ -107,7 +108,11 @@ it('discards invalid, stale and oversized sleep controls',()=>{
 it('chooses the most played observations without sorting full catalogs or mounting off-screen choices',()=>{
   const sample:MayhemGuide={...data,resg:{...data.resg!,pairs:[[['1068','1373'],4617,.4421]]}}
   const all=matchingCombos(sample,[])
-  expect(featuredCombos(sample)).toEqual([2,3].map(n=>all.find(r=>r.ids.length===n)))
+  expect(featuredCombos(sample)).toEqual([all.find(r=>r.ids.length===2)])
+  expect(all.find(r=>r.ids.length===3)?.games).toBe(405)
+  expect(featuredCombos({...sample,pairs:[],resg:undefined})).toEqual([])
+  const enough:MayhemGuide={...sample,trios:[[['1068','1373','2087'],1000,.64]]}
+  expect(featuredCombos(enough)).toEqual([2,3].map(n=>matchingCombos(enough,[]).find(r=>r.ids.length===n)))
   expect(featuredCombos({...sample,pairs:[],trios:[],resg:undefined})).toEqual([])
   const cards=Object.keys(seed.augments)
   const html=renderToStaticMarkup(<ChoiceWindow cards={cards} filter="all">{id=><button>{id}</button>}</ChoiceWindow>)
@@ -253,4 +258,29 @@ it('requires the current candidate and two distinct confirmed partners for a mea
     expect(show(held,{comboSample:{...pair,...patch}})).not.toMatch(/双卡|63\.20%/)
   expect(show(held,{comboSample:{...pair,games:500}})).toContain('500场')
   expect(show(held,{comboSample:{...trio,games:1000}})).toContain('选后三卡')
+})
+
+it('keeps the strongest supported recommendation when a second provider adds an unrelated row',()=>{
+  const single:MayhemGuide={...data,pairs:[
+    [['1373','2087'],58054,.6917],
+    [['1373','2018'],13107,.7565],
+    [['1373','1068'],499,.9899],
+  ],trios:[],resg:undefined}
+  const mixed:MayhemGuide={...single,resg:{...data.resg!,pairs:[
+    [['1373','1030'],1684,.5594],
+    [['1373','2087'],1151,.7812]
+  ]}}
+  for(const source of [single,mixed]) {
+    const result=nextAugments(source,seed.augments,['1373'])
+    expect(result[0]).toMatchObject({id:'2018',games:13107,rate:.7565})
+    expect(result[1]).toMatchObject({id:'2087',games:58054,rate:.6917})
+    expect(result.some(r=>r.id==='1068')).toBe(false)
+  }
+  // A marginally higher rate on the smallest admissible sample must not
+  // outweigh a much better supported observation.
+  const near:MayhemGuide={...mixed,pairs:[[['1373','2018'],500,.70],single.pairs[0]]}
+  expect(nextAugments(near,seed.augments,['1373'])[0].games).toBe(58054)
+  const third:MayhemGuide={...single,trios:[[['1373','2018','1030'],999,.98]]}
+  expect(nextAugments(third,seed.augments,['1373','2018']).some(row=>row.kind==='trio')).toBe(false)
+  expect(matchingCombos(third,['1373','2018']).find(row=>row.ids.length===3)?.games).toBe(999)
 })

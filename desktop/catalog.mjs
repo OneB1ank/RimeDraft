@@ -34,6 +34,12 @@ export function catalog({read,write,asset,once,between}) {
           setHeroGuide(guide)
         }`)
   write(bootstrap,hook)
+  patch('GuideElements.tsx',s=>{
+    s=once(s,"SampleLabel({ games, rate }: { games: number; rate: number })",
+      "SampleLabel({ games, rate, minimum=500 }: { games: number; rate: number; minimum?: number })")
+    s=once(s,'data-small={games < 500}','data-small={games < minimum}')
+    return once(s,"{games < 500 && '小样本 · '}","{games < minimum && '小样本 · '}")
+  })
   patch('GuideOverview.tsx',s=>{
     s=once(s,'      <div className="hb-notes">',`      {!data && guide.samples && <section className="hb-section hb-featured">
         <div className="hb-section-heading">
@@ -47,19 +53,26 @@ export function catalog({read,write,asset,once,between}) {
     s=once(s,'  matchingCombos,','  featuredCombos,')
     s=between(s,'  const combos = data ? matchingCombos(data, [])','  return (',
       '  const featured = useMemo(()=>data ? featuredCombos(data) : [],[data])\n')
-    s=once(s,'{!combos.length && (','{!featured.length && (')
+    s=once(s,'      {data && (\n        <section className="hb-section hb-featured">',
+      '      {data && featured.length>0 && (\n        <section className="hb-section hb-featured">')
+    s=between(s,'            {!combos.length && (','          </div>\n        </section>','')
+    s=once(s,'              <small>按已收录组合场次排列</small>','              <small>按场次选取</small>')
     return once(s,'ARAMKit {data.source.kitDate}　/　ARAMGG · PEARLJAM {data.source.trioDate}',
-      "ARAMKit {data.source.kitDate}{data.source.pairDate && ' · 双卡 ' + data.source.pairDate}　/　ARAMGG 三卡 {data.source.trioDate}")
+      "ARAMKit {data.source.kitDate}"+
+      "{data.source.pairDate && featured.some(c=>c.source==='ARAMKit' && data.pairs.some((v,i)=>i<(data.recentPairCount??0) && v[0]===c.ids)) && ' · 双卡 ' + data.source.pairDate}"+
+      "{featured.some(c=>c.source==='ARAMGG') && '　/　ARAMGG 三卡 ' + data.source.trioDate}")
   })
-  patch('guideRows.ts',s=>once(s,'export function matchingCombos(',`
+  patch('guideRows.ts',s=>"import { recommendationSamples } from '@shared/observationLimits'\n"+once(s,'export function matchingCombos(',`
 export function featuredCombos(data:MayhemGuide) {
   type Match = ReturnType<typeof matchingCombos>[number]
   let pair:Match|undefined, trio:Match|undefined
   for(const source of ['ARAMKit','ResG','ARAMGG'] as const) {
     const table=source==='ARAMKit' ? data.pairs : source==='ResG' ? data.resg?.pairs ?? [] : data.trios
     for(const [ids,games,rate] of table) {
-      if (ids.length===2 && (!pair || games>pair.games)) pair={ids,games,rate,source}
-      if (ids.length===3 && (!trio || games>trio.games)) trio={ids,games,rate,source}
+      if (ids.length===2 && games>=recommendationSamples.pair && (!pair || games>pair.games))
+        pair={ids,games,rate,source}
+      if (ids.length===3 && games>=recommendationSamples.trio && (!trio || games>trio.games))
+        trio={ids,games,rate,source}
     }
   }
   return [pair,trio].filter((v):v is Match=>!!v)
@@ -80,6 +93,8 @@ export function matchingCombos(`))
     s=once(s,'  useEffect(() => setVisibleCount(24), [data, selected])',
       '  useEffect(() => setVisibleCount(24), [data, selected, group])')
     s=once(s,'    const rows = matchingCombos(data, selected)',"    const rows = view==='matches' ? matchingCombos(data, selected) : []")
+    s=once(s,'initialCards && selected.length === 2 && selected.every(',
+      'initialCards?.length === 3 && selected.length === 2 && selected.every(')
     s=once(s,'  }, [data, selected, initialCards])','  }, [data, selected, initialCards, view])')
     s=once(s,'  const byId = useMemo(',`  const triples=useMemo(()=>combos.filter(row=>row.ids.length===3),[combos])
   const activeGroup=group==='three' && !triples.length ? 'all' : group
@@ -93,7 +108,7 @@ export function matchingCombos(`))
                   <small>{pinned ? '概览组合置顶' : '按场次排序'} · 组合胜率</small>
                 </div>
                 {combos.slice(0, visibleCount).map`,`                    <h2>实测组合</h2>
-                    <small>{combos.length} 条{triples.length>0 && ' · '+triples.length+' 组三卡'}</small>
+                    <small>{combos.length} 条{expanded && triples.length>0 && ' · '+triples.length+' 组三卡'}</small>
                   </div>
                   {selected.length>0 && combos.length>0 && !pinned ? (
                     <button className="hb-link" type="button" aria-expanded={expanded}
@@ -116,6 +131,11 @@ export function matchingCombos(`))
                 {!combos.length && (`)
     s=between(s,'                {!combos.length && (','              </section>\n              {data.source.patch ===',
       '                </>}\n')
+    s=once(s,'<SampleLabel games={games} rate={rate} />\n                  </div>',
+      '<SampleLabel games={games} rate={rate} minimum={ids.length===3?recommendationSamples.trio:recommendationSamples.pair} />\n                  </div>')
+    s="import { recommendationSamples } from '@shared/observationLimits'\n"+s
+    s=once(s,'<small>{listed.length} 条</small>',
+      "{activeGroup!=='all' && <small>{listed.length} 条</small>}")
     s=once(s,'              <section className="hb-section">\n                <div className="hb-section-heading">\n                  <div>\n                    <h2>实测组合</h2>',
       '              {combos.length>0 && <section className="hb-section">\n                <div className="hb-section-heading">\n                  <div>\n                    <h2>实测组合</h2>')
     return once(s,'              </section>\n              {data.source.patch ===', '              </section>}\n              {data.source.patch ===')

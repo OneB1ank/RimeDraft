@@ -1,3 +1,4 @@
+import { recommendationSamples } from '@shared/observationLimits'
 import { createRequire } from 'node:module'
 import { join, resolve } from 'node:path'
 import type { ComboObservation, MayhemObservations, Observation } from '@shared/mayhem'
@@ -62,7 +63,11 @@ function index(data: MayhemObservations) {
   const table = new Map<string, Candidate[]>()
   function append(rows: ComboObservation[], singles: Observation[], source: Sample['source']) {
     const byCard = new Map(singles.map(([id, count, rate]) => [id, count >= 300 ? rate : NaN]))
+    // Discard weak cohorts before allocating index entries or ranking.
+    // The guide retains the original tables for manual inspection.
+    const minimum = source === 'ARAMGG' ? recommendationSamples.trio : recommendationSamples.pair
     for (const row of rows) {
+      if (!Number.isSafeInteger(row[1]) || row[1] < minimum) continue
       const ids = row[0]
       let prior = 0
       for (const id of ids) prior = Math.max(prior, byCard.get(id) ?? NaN)
@@ -102,7 +107,9 @@ export function jointScores(data: MayhemObservations, id: string, partners: read
   const pool = index(data).get(id)
   if (!pool) return
   const rows = pool.filter(({row:[ids]}) =>
-    ids.length <= partners.length+1 && ids.every(k => k === id || partners.some(p => p.id === k)))
+    // Only a two-card hand plus this candidate is an exact triple.
+    (ids.length === 2 || partners.length === 2) &&
+    ids.every(k => k === id || partners.some(p => p.id === k)))
   if (!rows.length) return
   rows.sort((a,b) => a.key < b.key ? -1 : a.key > b.key ? 1 : 0)
   const values = new Float64Array(5 * rows.length)

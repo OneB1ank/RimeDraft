@@ -123,6 +123,7 @@ function finish() {
     "src/renderer/src/components/CommandItemDetail.tsx",
     "src/renderer/src/components/commandItemSearch.ts",
     "src/renderer/src/components/PurchaseTable.tsx",
+    "src/renderer/src/components/GuideElements.tsx",
     "src/renderer/src/components/GuideOverview.tsx",
     "src/renderer/src/components/guideRows.ts",
     "src/renderer/src/components/HeroGuide.tsx",
@@ -190,6 +191,7 @@ write('package.json',JSON.stringify(pkg,null,2)+'\n')
 copyFileSync(resolve(process.env.CARGO_TARGET_DIR || join(root,'target'),'release','rimedraft.dll'),
   join(plus,'resources/native/rimedraft.dll'))
 copyFileSync(join(root,'desktop','rustCore.ts'),join(plus,'src/main/data/rustCore.ts'))
+write('src/shared/observationLimits.ts',asset('observationLimits.ts'))
 write('src/shared/appBrand.ts',"export const APP_NAME = '霜策 RimeDraft'\n")
 
 // Separate update manifests, executable names, startup task and temporary files.
