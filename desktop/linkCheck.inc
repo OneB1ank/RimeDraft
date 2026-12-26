@@ -61,6 +61,7 @@
       await waitFor(main,record)
       const evidence=await evaluate<string>(main,record)
       for(const value of ['70,481','65,361','405','77.53%','小样本','不能相加']) assert.ok(evidence.includes(value),evidence)
+      await settleImages(main)
       await writeFile(join(reportDir,'evidence.png'),(await main.webContents.capturePage()).toPNG())
       if(profiling){
         const count=evictions

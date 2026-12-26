@@ -38,10 +38,21 @@
         const panel=document.querySelector('[data-hud-role=shopping-panel]')
         const link=panel?.querySelector('[data-hud-role=equipment-formation]')
         const bottom=panel?.getBoundingClientRect().bottom
-        return JSON.stringify({boxes,bad,visible:!!link && link.getBoundingClientRect().bottom<=bottom+1})
+        const critical = Array.from(document.querySelectorAll(
+          '[data-hud-card-slot="0"] :is([data-rd-kit],[data-hud-role=observed-sample],[data-hud-role=secondary-sample]),[data-hud-role=equipment-formation],[data-hud-role=buy-now]'))
+        const clipped=critical.filter(n=>n.scrollWidth>n.clientWidth+1 || [...n.children].some(c=>c.clientWidth && c.scrollWidth>c.clientWidth+1)).map(n=>n.innerText)
+        const pics=[...document.images].filter(i=>i.getBoundingClientRect().width>0)
+        const broken=pics.filter(i=>i.complete && !i.naturalWidth).length
+        const fallback=pics.filter(i=>i.src.startsWith('data:image/svg') && i.naturalWidth>0).length
+        const remote=pics.filter(i=>i.src.startsWith("https://") && i.naturalWidth>0).length
+        return JSON.stringify({boxes,bad,clipped,broken,remote,fallback,visible:!!link && link.getBoundingClientRect().bottom<=bottom+1})
       })()`)
       const info=JSON.parse(geometry)
       console.log('RD_HUD',file,geometry)
+      assert.equal(info.broken,0,geometry)
+      assert.deepEqual(info.clipped,[],geometry)
+      if (process.env.RD_IMAGE_CHECK==='1') assert.ok(info.remote>0,geometry)
+      else assert.ok(info.fallback>0,geometry)
       if(cards) assert.ok(info.boxes.length===3 && !info.bad,geometry)
       else assert.ok(info.visible,geometry)
     }
@@ -58,6 +69,7 @@
       const third=await evaluate<string>(hud,lead)
       for(const k of ['首选','64.51%','三卡','小样本','77.5%']) assert.ok(third.includes(k),third)
       assert.doesNotMatch(third,/冰霜之心|魔宗/)
+      for (const name of ['帝国指令','残疫','视界专注','682场']) assert.ok(third.includes(name),third)
       await capture('hud-third',true)
       shop([])
       await waitFor(hud,"document.querySelector('[aria-label=展开出装]')")
@@ -71,6 +83,8 @@
       shop(['3118','4005'])
       await waitFor(hud,setLine+"?.includes('视界专注') && "+setLine+"?.includes('1,115')")
       assert.doesNotMatch(await evaluate<string>(hud,setLine),/残疫|帝国指令/)
+      const parts=await evaluate<string>(hud,textOf('[data-hud-role="buy-now"]'))
+      assert.ok(parts.includes('恶魔法典 ×2 1700 金'),parts)
       await capture('hud-finish',false)
     } finally {
       syncService.getHeroBundle=normalGetHero

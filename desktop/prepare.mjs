@@ -5,6 +5,8 @@ import { optimizePack } from './packCache.mjs'
 import { brand } from './brand.mjs'
 import { hibernate } from './hibernate.mjs'
 import { catalog } from './catalog.mjs'
+import { optimizeMatcher } from './ocrMatcher.mjs'
+import { readability } from './readability.mjs'
 import { routes } from './routes.mjs'
 import { native } from './native.mjs'
 import { optimize } from './optimize.mjs'
@@ -72,6 +74,8 @@ function finish() {
   optimizePack(context)
   hibernate(context)
   routes(context)
+  readability(context)
+  optimizeMatcher(context)
   catalog(context)
   native(context)
   for (const name of ['rimeFormation.test.ts','rimeView.test.tsx'])
@@ -116,6 +120,9 @@ function finish() {
     "src/renderer/src/components/TierRadar.tsx",
     "src/renderer/src/components/nextAugments.ts",
     "src/renderer/src/features/hud/components/HudFountainRoadmap.tsx",
+    "src/renderer/src/features/hud/components/HudFountainItemStrip.tsx",
+    "src/renderer/src/features/hud/components/HudSimulatorUnderlay.tsx",
+    "src/renderer/src/features/hud/components/HudTopControlBar.tsx",
     "src/renderer/src/features/hud/components/SpatialCardBadge.tsx",
     "src/renderer/src/features/settings/hooks/useDiagnosticReports.ts",
     "src/renderer/src/features/settings/sections/AboutDiagnosticsSection.tsx",
