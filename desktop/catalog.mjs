@@ -5,6 +5,19 @@ export function catalog({read,write,asset,once,between}) {
   const patch=(path,fn)=>write(components+path,fn(read(components+path)))
   write(components+'ChoiceWindow.tsx',asset('ChoiceWindow.tsx'))
   write(components+'BaseLinks.tsx',asset('BaseLinks.tsx'))
+  patch('TierRadar.tsx',s=>{
+    // Filtering changes the virtual row index, never the hero's win-rate rank.
+    s=once(s,'  const filteredHeroes = useMemo(() => {\n    return Object.values(heroes)',
+      '  const ordered=useMemo(()=>Object.values(heroes).sort((a,b)=>b.smoothedWinRate-a.smoothedWinRate),[heroes])\n'+
+      '  const filteredHeroes = useMemo(() => {\n    return ordered')
+    s=once(s,'      .sort((a, b) => b.smoothedWinRate - a.smoothedWinRate)\n  }, [heroes, query, role, favSet])',
+      '  }, [ordered, query, role, favSet])')
+    s=once(s,'data-top={index < 3}', 'data-top={hero.rank>0 && hero.rank<=3}')
+    s=once(s,"index < 3 ? 'text-primary", "hero.rank>0 && hero.rank<=3 ? 'text-primary")
+    s=once(s,'{index + 1}',"{hero.rank>0 ? hero.rank : '—'}")
+    s=once(s,'<span>排名　英雄</span>','<span>总榜　英雄</span>')
+    return once(s,'className={`w-4 text-[10px] font-mono','data-rd-rank-label="" className={`w-5 text-[10px] font-mono')
+  })
   patch('HeroGuide.tsx',s=>{
     s="import { BaseLinks } from './BaseLinks'\n"+s
     s=once(s,"(activeTab === 'explore' && !guide.mayhem)","(activeTab === 'explore' && !enhanced)")

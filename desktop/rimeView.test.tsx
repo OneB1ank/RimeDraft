@@ -1,3 +1,5 @@
+import { alignSlots } from '../src/renderer/src/features/hud/components/BadgeFrame'
+import { computeGameAugmentCardBoxesForCount, buildResolutionAwareCardSlots } from '@shared/layoutGeometry'
 import React from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { it, expect } from 'vitest'
@@ -119,4 +121,56 @@ it('shows only compatible single-card counts without a local joint sample',()=>{
   const html=renderToStaticMarkup(<BaseLinks guide={guide} augments={seed.augments} onOpen={()=>{}}/>)
   for(const label of ['单卡参考','导入本地扩展','65.00%','8,000','3,000','已排除明确冲突']) expect(html).toContain(label)
   expect(html).not.toMatch(/组合胜率|三卡胜率|双卡胜率|实测组合|77\.53%/)
+})
+
+it('aligns simulator cards to the resized stage and preserves partial live anchors and nudges',()=>{
+  for(const count of [2,3,4] as const) {
+    const ids=['1068','1373','2087','1011'].slice(0,count)
+    const slots=buildResolutionAwareCardSlots(ids)
+    for(const [w,h] of [[1024,720],[1366,768],[1920,1080],[2560,1440],[3440,1440]]) {
+      const boxes=computeGameAugmentCardBoxesForCount(w,h,count,0.5,-0.5)
+      const sim=alignSlots(boxes,{cardSlots:slots,connectionMode:'simulator'},w,0.5)
+      for(const b of sim) expect(b.centerX).toBe(b.cardFrame.x+b.cardFrame.width/2)
+      const partial=[{...slots[count-1],xRatio:.713}]
+      const live=alignSlots(boxes,{cardSlots:partial,connectionMode:'live-in-game'},w,0.5)
+      expect(live[count-1].centerX).toBeCloseTo(w*.718,4)
+      expect(live[0].centerX).toBe(sim[0].centerX)
+      expect(partial[0].xRatio).toBe(.713)
+    }
+  }
+})
+
+it.each(['compact','detailed'] as const)('shows a labeled single rate, delta and count exactly once in %s mode', densityMode=>{
+  const statistics={games:5200,wins:2850,observedWinRate:.548,smoothedWinRate:.544,deltaFromHero:.024,lowSample:false}
+  const card:SituationalAugmentEval={
+    augmentId:'2087',rankingScore:66,ruleAdjustment:0,primaryTag:'单卡观测',verdictLabel:'首选',
+    verdict:'S',isRecommendedPick:true,hasConflict:false,situationReasons:['基于同英雄单卡平滑统计排序'],statistics
+  }
+  const render=(updates:Partial<SituationalAugmentEval>={})=>renderToStaticMarkup(
+    <SpatialCardBadge ev={{...card,...updates}} meta={seed.augments[card.augmentId]} opacityMode="glass"
+      isBest isTrap={false} densityMode={densityMode}/>)
+  const flat=(html:string)=>html.replace(/<[^>]*>/g,'')
+  const single=render()
+  expect(single).toContain('aria-label="国服单卡平滑胜率 54.4%"')
+  expect(flat(single).match(/54\.4%/g)).toHaveLength(1)
+  expect(flat(single)).toContain('5.2k场')
+  expect(flat(single)).toContain('+2.4点')
+  expect(flat(single)).not.toMatch(/54\.8%|66%/)
+  const comboSample={ids:['1373','2087'],games:70481,winRate:.6451,source:'ARAMKit' as const}
+  const combo=flat(render({comboSample,comboPartnerName:'缩小引擎'}))
+  for(const t of ['54.4%','双卡','64.51%','7.0万场']) expect(combo).toContain(t)
+  expect(combo.match(/54\.4%/g)).toHaveLength(1)
+  if(densityMode==='detailed') expect(combo).toContain('英雄胜率 52.0%')
+  const low=flat(render({statistics:{...statistics,games:1800,lowSample:true},referenceOnly:true}))
+  expect(low).toContain('1.8k场·低样本')
+  expect(low).toContain('54.4%')
+  for(const bad of [null,{...statistics,games:0},{...statistics,games:Infinity},
+    {...statistics,deltaFromHero:NaN}, ...[NaN,Infinity,-.01,1.01].map(smoothedWinRate=>({...statistics,smoothedWinRate}))]){
+    const missing=flat(render({statistics:bad,comboSample}))
+    expect(missing).toContain('暂无样本')
+    expect(missing).not.toMatch(/%|NaN|Infinity/)
+  }
+  const skip=flat(render({excluded:true,situationReasons:['已排除'],comboSample}))
+  expect(skip).toContain('—')
+  expect(skip).not.toMatch(/%|首选|5.2k场/)
 })

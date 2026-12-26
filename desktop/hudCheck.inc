@@ -1,8 +1,8 @@
   await check('Third-card evidence and the next purchase stay in sync on the live HUD renderer',async()=>{
     const initial=runtime.gameState
     const prefs=runtime.currentPrefs
-    const sendDensity=(hudDensity:'compact'|'detailed')=>{
-      runtime.currentPrefs={...prefs,hudDensity}
+    const sendDensity=(hudDensity:'compact'|'detailed',badgePosition:'top'|'bottom'='top')=>{
+      runtime.currentPrefs={...prefs,hudDensity,badgePosition}
       hud.webContents.send('prefs:updated',runtime.currentPrefs)
     }
     syncService.getHeroBundle=withAshe
@@ -34,7 +34,7 @@
       // Capture only built-in simulated fixtures, never an actual screen.
       // Keep the exact BGRA band and Electron-resized strip for offline WinRT
       // replay on a separate Windows host with the Chinese language pack.
-      if (cards || file==='hud-formation' || file==='hud-finish') {
+      if ((cards && file!=='hud-bottom') || file==='hud-formation' || file==='hud-finish') {
         const {width:w,height:h}=screenshot.getSize()
         const crop=computeOcrCardBandCropRect(w,h)
         const title=computeOcrTitleStripCropRect(w,h)
@@ -53,28 +53,74 @@
       const geometry = await evaluate<string>(hud,`(() => {
         const all = Array.from(document.querySelectorAll('[data-hud-card-slot]'))
         const boxes = all.map(b=>b.getBoundingClientRect())
+        const anchors = all.map((el,i)=>{
+          const card=document.querySelector('[data-rd-sim-card="'+el.dataset.hudCardSlot+'"]')?.getBoundingClientRect()
+          const rate=el.querySelector('[data-hud-role=single-win-rate]')
+          const count=el.querySelector('[data-hud-role=single-games]')
+          const ratePos=rate?.getBoundingClientRect()
+          const gap=card ? Math.max(card.top-boxes[i].bottom, boxes[i].top-card.bottom) : -1
+          return {x:card ? boxes[i].left+boxes[i].width/2-card.left-card.width/2 : null,
+            w:card?.width, gap, y:ratePos?.top, px:ratePos?.height,
+            value:rate?.innerText,count:count?.innerText,heading:el.querySelector('[data-rd-heading]')?.getBoundingClientRect().top}
+        })
+        const aligned=anchors.every((a,i)=>a.x!=null && Math.abs(a.x)<1 && a.gap>=0 &&
+          Math.abs(a.y-anchors[0].y)<1 && Math.abs(a.heading-anchors[0].heading)<1 &&
+          a.px>0 && a.value?.endsWith('%') && a.count?.includes('场') &&
+          ['top','bottom','width'].every(key=>Math.abs(boxes[i][key]-boxes[0][key])<1))
         const bad=boxes.some((b,i)=>b.left < -1 || b.top < -1 || b.right > innerWidth+1 ||
           b.bottom > innerHeight+1 || (i && boxes[i-1].right>b.left+1))
         const panel=document.querySelector('[data-hud-role=shopping-panel]')
         const link=panel?.querySelector('[data-hud-role=equipment-formation]')
         const bottom=panel?.getBoundingClientRect().bottom
+        const dock=document.querySelector('[data-rd-dock]')
+        const area=dock?.getBoundingClientRect()
+        const blocked=dock && (area.left < -1 || area.right > innerWidth+1 || area.bottom>innerHeight+1 ||
+          dock.firstElementChild.scrollWidth>dock.firstElementChild.clientWidth+1 ||
+          boxes.some(b=>b.bottom>area.top+1))
         const critical = Array.from(document.querySelectorAll(
-          '[data-rd-sim-title],[data-hud-card-slot="0"] :is([data-rd-kit],[data-hud-role=observed-sample],[data-hud-role=secondary-sample]),[data-hud-role=equipment-formation],[data-hud-role=buy-now]'))
+          '[data-rd-sim-title],[data-hud-card-slot] :is([data-rd-heading],[data-rd-rate],[data-hud-role=single-context],[data-rd-split],[data-rd-kit],[data-hud-role=observed-sample],[data-hud-role=secondary-sample]),[data-hud-role=equipment-formation],[data-hud-role=buy-now]'))
         const clipped=critical.filter(n=>n.scrollWidth>n.clientWidth+1 || [...n.children].some(c=>c.clientWidth && c.scrollWidth>c.clientWidth+1)).map(n=>n.innerText)
         const pics=[...document.images].filter(i=>i.getBoundingClientRect().width>0)
         const broken=pics.filter(i=>i.complete && !i.naturalWidth).length
         const fallback=pics.filter(i=>i.src.startsWith('data:image/svg') && i.naturalWidth>0).length
         const remote=pics.filter(i=>i.src.startsWith("https://") && i.naturalWidth>0).length
-        return JSON.stringify({boxes,bad,clipped,broken,remote,fallback,visible:!!link && link.getBoundingClientRect().bottom<=bottom+1})
+        return JSON.stringify({boxes,anchors,aligned,bad,blocked,clipped,broken,remote,fallback,visible:!!link && link.getBoundingClientRect().bottom<=bottom+1})
       })()`)
       const info=JSON.parse(geometry)
       console.log('RD_HUD',file,geometry)
       assert.equal(info.broken,0,geometry)
+      assert.equal(info.blocked,false,geometry)
       assert.deepEqual(info.clipped,[],geometry)
       if (process.env.RD_IMAGE_CHECK==='1') assert.ok(info.remote>0,geometry)
       else assert.ok(info.fallback>0,geometry)
-      if(cards) assert.ok(info.boxes.length===3 && !info.bad,geometry)
+      if(cards) {
+        assert.ok(info.boxes.length===3 && !info.bad && info.aligned,geometry)
+        if(file.includes('third') || file==='hud-bottom')
+          assert.deepEqual(info.anchors.map((a:{value:string})=>a.value),['61.4%','39.6%','41.9%'],geometry)
+      }
       else assert.ok(info.visible,geometry)
+    }
+    // Legacy small-font layout is a separate test fixture. Restore the
+    // production renderer before any other screenshot or timing.
+    const legacy=async(file:string)=>{
+      const set=(enable:boolean)=>evaluate(hud,`(()=>{
+        const nodes=[...document.querySelectorAll('[data-rd-sim-title]')]
+        nodes.forEach(el=>{
+          if(${enable}) {
+            el.dataset.rdOrig=el.style.cssText
+            el.style.fontSize='11px'
+            el.style.fontWeight='700'
+            el.style.lineHeight='normal'
+          } else {
+            el.style.cssText=el.dataset.rdOrig
+            delete el.dataset.rdOrig
+          }
+        })
+        return nodes.length
+      })()`)
+      assert.equal(await set(true),3)
+      try { await capture(file+'-small',true) }
+      finally { await set(false) }
     }
     try {
       sendDensity('compact')
@@ -83,14 +129,22 @@
       const second=await evaluate<string>(hud,lead)
       for(const k of ['首选','4,617场','44.21%','双卡共现','帝国指令','残疫']) assert.ok(second.includes(k),second)
       await capture('hud-second',true)
+      await legacy('hud-second')
       sendDensity('detailed')
       offer(['1373','1068'],['2087','1011','1004'])
       await waitFor(hud,lead+"?.includes('大法师') && "+lead+"?.includes('405场')")
       const third=await evaluate<string>(hud,lead)
-      for(const k of ['首选','64.51%','三卡','小样本','77.5%']) assert.ok(third.includes(k),third)
+      for(const k of ['首选','61.4%','+17.4点','64.51%','三卡','小样本','77.5%']) assert.ok(third.includes(k),third)
       assert.doesNotMatch(third,/冰霜之心|魔宗/)
       for (const name of ['帝国指令','残疫','视界专注','682场']) assert.ok(third.includes(name),third)
+      for (const name of ['主看双卡','高分','+18.8','娱乐','+16.6']) assert.ok(third.includes(name),third)
       await capture('hud-third',true)
+      await legacy('hud-third')
+      sendDensity('detailed','bottom')
+      await waitFor(hud,'document.querySelector("[data-hud-card-slot]")?.getBoundingClientRect().top>innerHeight*.65')
+      await capture('hud-bottom',true)
+      sendDensity('detailed')
+      await waitFor(hud,'document.querySelector("[data-hud-card-slot]")?.getBoundingClientRect().bottom<innerHeight*.35')
       // A maximized 720p desktop can mask problems in the usual wide layouts.
       // Use the real renderer and restore the initial size before shopping.
       if(process.env.RD_IMAGE_CHECK==='1') {

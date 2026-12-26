@@ -39,6 +39,19 @@
       prev=tree
     }
     const duration=performance.now()-start
+    // A second span with no sample queries, renderer probes or input.
+    // Frequent app.getAppMetrics calls otherwise dominate very low CPU loads.
+    if (stage==='hudOnly' || stage==='tray' || stage==='both' || stage==='sleep') {
+      const before=readProcesses()
+      const started=performance.now()
+      await wait(5000)
+      const after=readProcesses()
+      const span=performance.now()-started
+      const total=cpuUsed(before,after)*1000/span
+      const byRole=after.map(p=>[p.role,cpuUsed(before,[p])*1000/span])
+      results['quiet_'+stage]={span,cpuMsPerSec:total,byRole}
+      console.log('RD_QUIET',stage,JSON.stringify({total,byRole}))
+    }
     const renderers=[]
     for(const w of [runtime.mainWindow,runtime.hudWindow]) {
       if(!w || w.isDestroyed() || !w.isVisible() || w.isMinimized()) continue

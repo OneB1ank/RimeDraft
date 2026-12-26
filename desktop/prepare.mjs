@@ -134,6 +134,8 @@ function finish() {
     "src/renderer/src/features/hud/components/HudFountainRoadmap.tsx",
     "src/renderer/src/features/hud/components/HudFountainItemStrip.tsx",
     "src/renderer/src/features/hud/components/HudSimulatorUnderlay.tsx",
+    "src/renderer/src/features/hud/components/HudSimulatorDock.tsx",
+    "src/renderer/src/features/hud/components/HudSpatialBadgesLayer.tsx",
     "src/renderer/src/features/hud/components/HudTopControlBar.tsx",
     "src/renderer/src/features/hud/components/SpatialCardBadge.tsx",
     "src/renderer/src/features/settings/hooks/useDiagnosticReports.ts",

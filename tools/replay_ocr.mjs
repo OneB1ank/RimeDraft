@@ -102,6 +102,8 @@ assert.ok(io.templates.length>100)
 const scenarios={
   'hud-second':['1373','1375','2119'],
   'hud-third':['2087','1011','1004'],
+  'hud-second-small':['1373','1375','2119'],
+  'hud-third-small':['2087','1011','1004'],
   'hud-third-1080':['2087','1011','1004'],
   'hud-third-1440':['2087','1011','1004'],
   'hud-formation':[],'hud-finish':[]

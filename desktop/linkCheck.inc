@@ -10,7 +10,9 @@
           pairDate:'2026-12-25',kitDate:'2026-12-20',kitMatches:49582740,trioDate:'2026-12-24',trioVersion:'16.24.5'},
         overall:[['1373',850946,.4225],['1068',726495,.4174],['2087',384962,.5571]],
         recentPairSingles:[['1373',1132066,.4227],['1068',964554,.418],['2087',510811,.5582]],
-        trioSingles:[['1373',50132,.4458],['1068',40734,.4322],['2087',26289,.6182]],stages:{1:[],2:[],3:[],4:[]},bands:[],skills:[],
+        trioSingles:[['1373',50132,.4458],['1068',40734,.4322],['2087',26289,.6182]],stages:{
+          1:[],2:[['1373',184760,.4263]],3:[['2087',97397,.5477]],4:[]
+        },bands:[['2087',55942,437493,.187553,.16581]],skills:[],
         recentPairCount:2,pairs:[[['1373','2087'],70481,0.6451],[['1068','2087'],65361,0.6313]],
         trios:[[['1068','1373','2087'],405,0.7753]],
         resg:{date:'2026-12-22',pairs:[[['1068','1373'],4617,0.4421],[['1373','2087'],2199,.7331],[['1068','2087'],2110,.6711]],singles:[['1373',242873,.4505],['1068',200364,.438],['2087',128805,.6198]],equipment:{'1068-1373':[[['4005','3118','4628'],1115,.4484]],'1373-2087':[[['4005','3118','4628'],682,.7493]],'1068-2087':[[['4005','3118','4628'],664,.6883]]},
@@ -41,6 +43,8 @@
       await waitFor(main,button)
       await evaluate(main,button+'.click()')
       await waitFor(main,'document.querySelector(".hb-guide h1")?.innerText==='+filter)
+      const actualRank=await evaluate<string>(main,button+'.querySelector("[data-rd-rank-label]").innerText')
+      assert.equal(actualRank,String(base.heroes['22'].rank))
       const tab=`[...document.querySelectorAll('.hb-guide-tabs [role=tab]')].find(b=>b.innerText==='联动查询')`
       await waitFor(main,tab)
       await evaluate(main,tab+'.click()')

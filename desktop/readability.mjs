@@ -1,6 +1,6 @@
 // Keep the same three anchored badges. Protect decision-critical text on narrow
 // screens and replace broken remote art only when a request actually fails.
-export function readability({read,write,asset,once}) {
+export function readability({read,write,asset,once,between}) {
   const root='src/renderer/src/'
   const hud=root+'features/hud/components/'
   write('src/shared/itemText.ts',asset('itemText.ts'))
@@ -10,10 +10,40 @@ export function readability({read,write,asset,once}) {
     const source=imports==='missingIcon'?'./missingIcon':'@shared/itemText'
     write(file,"import { "+imports+" } from '"+source+"'\n"+fn(read(file)))
   }
+  write(hud+'BadgeFrame.tsx',asset('BadgeFrame.tsx'))
+  const layer=hud+'HudSpatialBadgesLayer.tsx'
+  let positioned="import { BadgeFrame, alignSlots } from './BadgeFrame'\n"+read(layer)
+  positioned=once(positioned,'import { cardBadgeCssWidth, unrecognizedCardBadgeTop }','import { unrecognizedCardBadgeTop }')
+  positioned=between(positioned,'  const badgeBoxes = cardBoxes.map(', '  return (\n    <>',
+    '  const badgeBoxes = alignSlots(cardBoxes, gameState, viewportW, offsetX)\n\n')
+  positioned=once(positioned,'          {gameState.cardSlots.map((slot) => {',`          <BadgeFrame boxes={badgeBoxes} bottom={badgeAtBottom} userScale={userHudScale}
+            viewportW={viewportW} viewportH={viewportH}>
+          {gameState.cardSlots.map((slot) => {`)
+  positioned=between(positioned,'            const anchorY = badgeAtBottom', '            return (\n              <div\n                key={`aug-badge-', '')
+  positioned=between(positioned,'                  top: `\${anchorY}px`','                <SpatialCardBadge',`                  gridArea: '1 / 1', width: 'var(--rd-width)',
+                  position: 'relative', display: 'flex', minWidth: 0,
+                  transform: 'translateX(-50%) scale(var(--rd-zoom, 1))',
+                  transformOrigin: badgeAtBottom ? 'top center' : 'bottom center'
+                }}
+              >
+`)
+  positioned=once(positioned,'          {(gameState.unrecognizedCardSlots || []).map', '          </BadgeFrame>\n\n          {(gameState.unrecognizedCardSlots || []).map')
+  write(layer,positioned)
+  const dock=hud+'HudSimulatorDock.tsx'
+  let d=once(read(dock),'      data-hud-interactive="1"','      data-hud-interactive="1" data-rd-dock=""')
+  d=once(d,'flex flex-col gap-2 max-w-[96vw]','flex flex-col gap-2 w-max max-w-[96vw]')
+  d=once(d,'flex items-center gap-2 whitespace-nowrap overflow-x-auto',
+    'flex items-center justify-center gap-2 flex-wrap whitespace-nowrap max-[1100px]:gap-1')
+  d=once(d,'shrink-0 px-2 py-1 rounded-full','shrink-0 px-2 max-[1100px]:px-1.5 py-1 rounded-full')
+  d=once(d,'className="text-[11px] text-[#E2C992] shrink-0">HUD 位置校准',
+    'className="text-[11px] text-[#E2C992] shrink-0 max-[1100px]:sr-only">HUD 位置校准')
+  write(dock,d)
   modify('HudFountainItemStrip','missingIcon',s=>s.replaceAll('<img src={','<img onError={missingIcon} src={'))
   modify('HudTopControlBar','missingIcon',s=>once(s,'<img src={nextItem.iconUrl} alt=""',
     '<img onError={missingIcon} src={nextItem.iconUrl} alt={nextItem.name}'))
   modify('HudSimulatorUnderlay','missingIcon',s=>{
+    s=once(s,'                    data-hud-interactive="1"\n                    onMouseEnter={enterInteractive}\n                    onMouseLeave={leaveInteractive}\n                    style={{\n                      left: `${box.cardFrame.x}px`',
+      '                    data-hud-interactive="1" data-rd-sim-card={slot.slotIndex}\n                    onMouseEnter={enterInteractive}\n                    onMouseLeave={leaveInteractive}\n                    style={{\n                      left: `${box.cardFrame.x}px`')
     // The simulator uses scaled-down boxes at 720p. Keep the example
     // title readable, including longer names and narrower four-card layouts.
     s=once(s,'Math.max(11, Math.round(17 * box.uiScale))',
@@ -34,14 +64,27 @@ export function readability({read,write,asset,once}) {
     return once(s,'      </div>\n      {(routes.length > 0', '      </div>}\n      {(routes.length > 0')
   })
   modify('SpatialCardBadge','kitText',s=>{
-    s=once(s,'  const sampleBadge =',`  const equipmentText=formation && kitText(formation.text,partner)
+    s=once(s,'ev.statistics && ev.statistics.games > 0 && Number.isFinite(ev.statistics.deltaFromHero)',`ev.statistics && Number.isSafeInteger(ev.statistics.games) && ev.statistics.games > 0 &&
+      Number.isFinite(ev.statistics.smoothedWinRate) && ev.statistics.smoothedWinRate >= 0 &&
+      ev.statistics.smoothedWinRate <= 1 && Number.isFinite(ev.statistics.deltaFromHero)`)
+    s=once(s,'const sample = ev.comboBasis && !detailed ? null', 'const sample = !statistics || (ev.comboBasis && !ev.comboSample && !detailed) ? null')
+    s=once(s,'  const sampleBadge = formatSampleTag(statistics)',`  const equipmentText=formation && kitText(formation.text,partner)
   const showKit=!!(formation && (detailed || (isBest && formation.games)))
+  const heroBase = statistics ? ((statistics.smoothedWinRate - statistics.deltaFromHero) * 100).toFixed(1) + '%' : ''
+  const rateLabel = statistics ? (statistics.smoothedWinRate * 100).toFixed(1) + '%' : ''
   const conciseReason=ev.situationReasons[0]?.startsWith('基于同英雄单卡平滑统计排序') && statistics
-    ? '单卡 '+(statistics.smoothedWinRate*100).toFixed(1)+'% · 英雄 '+
-      ((statistics.smoothedWinRate-statistics.deltaFromHero)*100).toFixed(1)+'%'
+    ? '英雄胜率 ' + heroBase + ' · 单卡为平滑估计'
     : ev.situationReasons[0]
-  const sampleBadge =`)
-    s=once(s,'ev.secondaryCombo && ev.bandSample && detailed ?', 'detailed && (ev.secondaryCombo || ev.bandSample || showKit) ?')
+  const sampleBadge = formatSampleTag(statistics && ev.lowSampleRelative ? {...statistics, lowSample:true} : statistics)`)
+    s=between(s,'        <div className="flex gap-1 items-baseline shrink-0">','          <span\n            data-hud-role="win-rate-delta"',asset('SingleRate.inc'))
+    s=between(s,'        {!sample && statistics && (','        {sample && !partner && ev.routeFitTag && (','')
+    s=once(s,'text-right tabular-nums font-bold text-[14px]', 'text-right tabular-nums font-bold text-[12px]')
+    // A single intrinsic row and identical padding keep the name and rate baselines aligned.
+    s=between(s,'w-full rounded-[10px] px-2 ', '\${surfaceClass}', 'w-full min-w-0 flex flex-col rounded-[10px] px-2 py-1 ')
+    s=s.replaceAll(' border-2 border-[#0AC8B9]', ' border border-[#0AC8B9] ring-1 ring-inset ring-[#0AC8B9]')
+    s=once(s,'<div className="flex items-center justify-between gap-1">','<div data-rd-heading="" className="flex h-[23px] items-center justify-between gap-1">')
+    s=once(s,'className="truncate text-[12px] leading-4 text-slate-200 border-t border-white/15 pt-0.5"',
+      'className="mt-auto truncate text-[12px] leading-4 text-slate-200 border-t border-white/15 pt-0.5"')
     // A low standalone rate and a poor relative rank are different things.
     s=once(s,'{ev.comparison && !isTrap && !ev.excluded && (','{ev.comparison && !ev.hasConflict && !ev.excluded && (')
     s=once(s,'{ev.actionDirective}\n            </span>',`{ev.actionDirective === '平稳过渡卡，优先看首选或留刷新'
@@ -49,12 +92,12 @@ export function readability({read,write,asset,once}) {
                 : ev.actionDirective}
             </span>`)
     s=once(s,'              : ev.situationReasons[0]}','              : conciseReason}')
-    s=s.replaceAll('>{ev.routePreview.title}</div>',">{ev.routePreview.title.replace(/^若选【.*?】：/, '路线 · ')}</div>")
+    s=s.replaceAll('>{ev.routePreview.title}</div>',">{ev.routePreview.title.length > 18 ? ev.routePreview.title.replace(/^若选【.*?】：/, '路线 · ') : ev.routePreview.title}</div>")
     s=once(s,'{formation && (detailed || (isBest && !!formation.games)) && (','{showKit && formation && (')
     s=once(s,'<span className="min-w-0 truncate">{formation.text}</span>',
       '<span className="min-w-0 whitespace-normal text-balance leading-[14px]" data-rd-kit="">{equipmentText}</span>')
     s=once(s,'    ? (combo.partial ? \'仅\' : \'\') + size + (ev.comboName && !small ? \'联动\' : \'\')',
-      "    ? (combo.partial ? '仅'+size : size + (ev.comboName && !small ? '联动' : ''))")
+      "    ? (combo.partial ? (ev.secondaryCombo?.ids.length===3?'主看双卡':'仅'+size) : size + (ev.comboName && !small ? '联动' : ''))")
     s=once(s,'data-hud-role="observed-sample"',`data-hud-role="observed-sample" title={combo?.source ?? 'ARAMKit'}`)
     s=once(s,'{detailed && <span className="text-[11px] text-slate-300">{combo?.source',
       '{detailed && !small && <span className="text-[11px] text-slate-300">{combo?.source')
@@ -65,6 +108,13 @@ export function readability({read,write,asset,once}) {
       `{ev.secondaryCombo.ids.length === 3 ? '三卡' : '双卡'}
                     {ev.secondaryCombo.games < 500 ? ' · 小样本' : '参考 · '+ev.secondaryCombo.source}`)
     s=once(s,"                    {ev.secondaryCombo.games < 500 ? ' 小样本' : ''}\n",'')
+    s=once(s,'{(feature || ev.actionDirective) && (',`{(feature || (ev.actionDirective &&
+          !(detailed && ev.comparison && ev.actionDirective==='平稳过渡卡，优先看首选或留刷新'))) && (`)
+    s=between(s,'              <div className="flex gap-2 justify-between tabular-nums">','                {ev.comboSample && ev.roundSample && (',`              <div data-rd-split="" className="flex flex-wrap gap-x-1 justify-between tabular-nums">
+                <span>英雄胜率 {heroBase}</span>
+`)
+    s=once(s,'高分 {signed(ev.bandSample.highLift)} / 娱乐 {signed(ev.bandSample.casualLift)} 点',
+      '高分 {signed(ev.bandSample.highLift)} · 娱乐 {signed(ev.bandSample.casualLift)} 点')
     return s
   })
 }

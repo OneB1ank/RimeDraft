@@ -98,7 +98,7 @@ export function brand({read,write,once,between,asset}) {
 `)
   })
   patch('src/shared/changelogParser.ts',s=>once(s,'发布（100% 纯只读安全模式）。','已发布。'))
-  const logo=asset('rimedraft.svg')
+  const logo=once(asset('rimedraft.svg'),'width="512" height="512"','width="32" height="32"')
   const data='data:image/svg+xml;base64,'+Buffer.from(logo).toString('base64')
   patch(ui+'components/SimulatorBar.tsx',s=>between(s,'          <svg viewBox="0 0 32 32"', '          <div\n            title={',
     `          <img src="${data}" alt="" width="32" height="32" draggable={false} />
