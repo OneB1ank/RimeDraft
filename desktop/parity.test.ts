@@ -1,9 +1,9 @@
 import { expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
-import { buildHeroDetailGuide as guide } from './synergyEngine'
-import { buildHeroDetailGuide as original } from './synergyEngine.original'
-import { jointObservation as joint } from '../ai/mayhemEvidence'
-import { jointObservation as reference } from '../ai/mayhemEvidence.original'
+import { buildHeroDetailGuide as guide } from '../src/main/data/synergyEngine'
+import { buildHeroDetailGuide as original } from '../src/main/data/synergyEngine.original'
+import { jointObservation as joint } from '../src/main/ai/mayhemEvidence'
+import { jointObservation as reference } from '../src/main/ai/mayhemEvidence.original'
 import type { SeedBundle } from '@shared/types'
 import type { MayhemObservations } from '@shared/mayhem'
 

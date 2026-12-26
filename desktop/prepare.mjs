@@ -88,7 +88,7 @@ write(evidence,"import { jointScores } from '../data/rustCore'\n"+joint)
 for(const file of [synergy,evidence]){
   write(file.replace('.ts','.original.ts'),git('show','HEAD:'+file)+'\n')
 }
-write('src/main/data/rimeParity.test.ts',readFileSync(join(root,'desktop','parity.test.ts'),'utf8'))
+write('tests/rimeParity.test.ts',readFileSync(join(root,'desktop','parity.test.ts'),'utf8'))
 // The renderer, layout, preload and its entire window API must stay intact.
 assert.equal(git('status','--porcelain','--','src/renderer','src/preload','src/main/window'),'')
 assert.ok(existsSync(join(plus,'resources/native/hexbuddy-ocr.exe')))

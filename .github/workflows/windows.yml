@@ -77,7 +77,7 @@ jobs:
         run: |
           pnpm typecheck
           if ($LASTEXITCODE) { throw 'typecheck' }
-          pnpm exec vitest run src/main/data/rimeParity.test.ts
+          pnpm exec vitest run tests/rimeParity.test.ts
       - name: Build and exercise original renderer, shortcuts, OCR and transparent HUD
         working-directory: .plus-build
         run: |
