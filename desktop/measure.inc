@@ -7,12 +7,12 @@
     const initial=performance.now()-started
     const change = async () => {
       const next = await evaluate<string>(main,`(() => {
-        const button = document.querySelector('[aria-label="英雄榜"] [aria-pressed="false"][title]')
+        const button = document.querySelector('[aria-label="英雄榜"] [data-hb-index][aria-pressed="false"][title]')
         if(!button) throw Error('No alternate champion')
         button.click()
         return button.title.split(' · ')[0]
       })()`)
-      await waitFor(main, `document.querySelector('.hb-guide')?.innerText.includes(${JSON.stringify(next)}) && (${ready})`)
+      await waitFor(main, `document.querySelector('.hb-guide h1')?.innerText===${JSON.stringify(next)} && (${ready})`)
       return next
     }
     const switched=await change()
