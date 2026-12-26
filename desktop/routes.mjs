@@ -11,6 +11,8 @@ export function routes({read,write,once,between,asset}) {
     for(const change of changes) s=Array.isArray(change)?once(s,...change):change(s)
     write(file,s)
   }
+  edit('src/shared/mayhem.ts',
+    ['export interface PurchaseChoice {', 'export interface PurchaseChoice {\n  augmentName?: string'])
   edit('src/shared/tacticalTypes.ts',
     ['export interface TacticalAdvice {',`export interface TacticalAdvice {
   formation?: import('./formations').Formation`],
@@ -64,7 +66,10 @@ export function routes({read,write,once,between,asset}) {
       ? immediateNextItem && !formation.missing.includes(immediateNextItem.itemId)
         ? {...formation,label:formation.label.replace(/补强|共现/,'后续参考')} : formation
       : undefined,
-    purchaseOptions: purchaseOptions.length ?`])
+    purchaseOptions: purchaseOptions.length ?`],
+    ['    purchaseOptions: purchaseOptions.length ? purchaseOptions : undefined,',
+      `    purchaseOptions: purchaseOptions.length ? purchaseOptions.map(row=>
+      row.augmentId ? {...row,augmentName:bundle.augments[row.augmentId]?.name} : row) : undefined,`])
   edit('src/main/ai/dynamicItemScorer.ts',
     s=>"import { kitWeight } from './formationPlan'\n"+s,
     ["  purchase?: import('@shared/mayhem').PurchaseChoice",`  purchase?: import('@shared/mayhem').PurchaseChoice
@@ -75,14 +80,13 @@ export function routes({read,write,once,between,asset}) {
     ['    purchaseOptions,\n    recommendedShoe,','    formation,\n    purchaseOptions,\n    recommendedShoe,'],
     ['        purchaseOptions: undefined,','        formation: undefined,\n        purchaseOptions: undefined,'],
     ['    purchaseOptions,\n    enemyPurchaseNote:', '    formation,\n    purchaseOptions,\n    enemyPurchaseNote:'])
+  write(hud+'FountainEvidence.tsx',asset('FountainEvidence.tsx'))
   edit(hud+'HudFountainRoadmap.tsx',
-    ['      {reference && <PurchaseReference choice={reference} items={items} />}',`      {advice.formation && (
-        <div data-hud-role="equipment-formation" title={advice.formation.detail}
-          className="flex min-w-0 items-center justify-between gap-2 text-xs leading-4 text-sky-200">
-          <span className="truncate">{advice.formation.label}</span>
-          <span className="shrink-0 text-[11px] text-slate-300 tabular-nums">ResG · {advice.formation.games.toLocaleString('zh-CN')} 场</span>
-        </div>
-      )}
+    ["import type { PurchaseChoice } from '@shared/mayhem'",
+      "import { FormationReference, PurchaseReference } from './FountainEvidence'"],
+    s=>between(s,'export function PurchaseReference(', 'interface HudFountainRoadmapProps',
+      "export { PurchaseReference } from './FountainEvidence'\n\n"),
+    ['      {reference && <PurchaseReference choice={reference} items={items} />}',`      {advice.formation && <FormationReference formation={advice.formation} target={target?.itemId} items={items} />}
       {reference && (!advice.formation || !reference.pairIds) && <PurchaseReference choice={reference} items={items} />}`])
   edit(components+'MayhemExplorer.tsx',
     s=>"import { FormationPanel } from './FormationPanel'\n"+s,

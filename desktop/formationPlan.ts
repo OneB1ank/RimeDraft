@@ -56,7 +56,7 @@ export function formationPlan(
       // Frequent sets on their own are descriptive. Avoid promoting a losing
       // item pair merely because it was the most common on this champion.
       const supported=rate>=0.5 && rate>group[2] && games>=1000 && group[1]>=2*games
-      best={ cards:lane, equipment, missing, games, label, detail, supported }
+      best={ cards:lane, equipment, missing, games, winRate: rate, label, detail, supported }
       break
     }
   }

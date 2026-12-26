@@ -22,6 +22,7 @@ export interface Formation {
   equipment: string[]
   missing: string[]
   games: number
+  winRate: number
   supported: boolean
   label: string
   detail: string

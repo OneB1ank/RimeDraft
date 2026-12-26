@@ -106,7 +106,7 @@
           dock.firstElementChild.scrollWidth>dock.firstElementChild.clientWidth+1 ||
           boxes.some(b=>b.bottom>area.top+1))
         const critical = Array.from(document.querySelectorAll(
-          '[data-rd-sim-title],[data-hud-card-slot] :is([data-rd-heading],[data-rd-state],[data-rd-rate],[data-rd-name],[data-hud-role=single-context],[data-rd-kit],[data-hud-role=formation],[data-hud-role=observed-sample],[data-hud-role=card-feature]),[data-hud-role=equipment-formation],[data-hud-role=buy-now]'))
+          '[data-rd-sim-title],[data-hud-card-slot] :is([data-rd-heading],[data-rd-state],[data-rd-rate],[data-rd-name],[data-hud-role=single-context],[data-rd-kit],[data-hud-role=formation],[data-hud-role=observed-sample],[data-hud-role=card-feature]),[data-hud-role=equipment-formation],[data-hud-role=purchase-observation],[data-hud-role=fountain-next-item],[data-hud-role=buy-now]'))
         const clipped=critical.filter(n=>n.scrollWidth>n.clientWidth+1 || [...n.children].some(c=>c.clientWidth && c.scrollWidth>c.clientWidth+1)).map(n=>n.innerText)
         const pics=[...document.images].filter(i=>i.getBoundingClientRect().width>0)
         const broken=pics.filter(i=>i.complete && !i.naturalWidth).length
@@ -296,14 +296,31 @@
       shop([])
       await waitFor(hud,"document.querySelector('[aria-label=展开出装]')")
       await evaluate(hud,"document.querySelector('[aria-label=展开出装]').click()")
-      await waitFor(hud,setLine+"?.includes('2,111')")
+      const checkPurchase=async(target:string,n:number,formation:string[],route:string[])=>{
+        const purchase=textOf('[data-hud-role="purchase-observation"]')
+        await waitFor(hud,setLine+"?.includes("+JSON.stringify(formation[0])+") && "+
+          purchase+"?.includes("+JSON.stringify(route[0])+")")
+        const full=await evaluate<string>(hud,`[...document.querySelectorAll(
+          '[data-hud-role=top-capsule],[data-hud-role=shopping-panel]')].map(e=>e.innerText).join(" ")`)
+        assert.equal(full.split(target).length,2,full)
+        const set=await evaluate<string>(hud,setLine)
+        const ordered=await evaluate<string>(hud,purchase)
+        for(const term of [...formation,'ResG']) assert.ok(set.includes(term),set)
+        for(const term of [...route,'缩小引擎','第 '+n+' 件','ARAMKit']) assert.ok(ordered.includes(term),ordered)
+        assert.ok(!set.includes(target) && !ordered.includes(target),full)
+      }
+      await checkPurchase('帝国指令',1,['2,111','44.34%','残疫'],['119,416','41.47%'])
+      const buy=textOf('[data-hud-role="buy-now"]')
+      const budget=await evaluate<string>(hud,buy)
+      assert.ok(budget.includes('合成后剩 0 金'),budget)
+      assert.equal(budget.split('2400').length,2,budget)
       await capture('hud-formation',false)
       shop(['3118'])
-      await waitFor(hud,setLine+"?.includes('双卡补强') && "+setLine+"?.includes('帝国指令')")
+      await checkPurchase('帝国指令',2,['2,111','44.34%','两件套共现'],['89,541','41.35%'])
       assert.doesNotMatch(await evaluate<string>(hud,setLine),/残疫/)
       await capture('hud-follow',false)
       shop(['3118','4005'])
-      await waitFor(hud,setLine+"?.includes('视界专注') && "+setLine+"?.includes('1,115')")
+      await checkPurchase('视界专注',3,['1,115','44.84%','三件套共现'],['119,416','41.47%'])
       assert.doesNotMatch(await evaluate<string>(hud,setLine),/残疫|帝国指令/)
       const parts=await evaluate<string>(hud,textOf('[data-hud-role="buy-now"]'))
       assert.ok(parts.includes('恶魔法典 ×2 1700 金'),parts)

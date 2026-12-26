@@ -113,8 +113,13 @@ export function readability({read,write,asset,once,between}) {
     'className="text-[11px] text-[#E2C992] shrink-0 max-[1100px]:sr-only">HUD 位置校准')
   write(dock,d)
   modify('HudFountainItemStrip','missingIcon',s=>s.replaceAll('<img src={','<img onError={missingIcon} src={'))
-  modify('HudTopControlBar','missingIcon',s=>once(once(s,'style={containerStyle}', 'style={containerStyle} data-rd-offer-tools={blocked ? "" : undefined}'),'<img src={nextItem.iconUrl} alt=""',
-    '<img onError={missingIcon} src={nextItem.iconUrl} alt={nextItem.name}'))
+  modify('HudTopControlBar','missingIcon',s=>{
+    s=once(s,'style={containerStyle}', 'style={containerStyle} data-rd-offer-tools={blocked ? "" : undefined}')
+    s=once(s,'nextItem && nextStep && showShoppingControls && (',
+      'nextItem && nextStep && showShoppingControls && !showShoppingDrawer && (')
+    return once(s,'<img src={nextItem.iconUrl} alt=""',
+      '<img onError={missingIcon} src={nextItem.iconUrl} alt={nextItem.name}')
+  })
   modify('HudSimulatorUnderlay','missingIcon',s=>{
     s=once(s,'                    data-hud-interactive="1"\n                    onMouseEnter={enterInteractive}\n                    onMouseLeave={leaveInteractive}\n                    style={{\n                      left: `${box.cardFrame.x}px`',
       '                    data-hud-interactive="1" data-rd-sim-card={slot.slotIndex}\n                    onMouseEnter={enterInteractive}\n                    onMouseLeave={leaveInteractive}\n                    style={{\n                      left: `${box.cardFrame.x}px`')
@@ -130,8 +135,9 @@ export function readability({read,write,asset,once,between}) {
   modify('HudFountainRoadmap','componentText',s=>{
     s=once(s,"plan.recommendedComponents.map((v) => v.name + ' ' + v.cost).join(' + ')",
       "componentText(plan.recommendedComponents)")
-    s=once(s,'<span className="truncate">{advice.formation.label}</span>',
-      '<span className="min-w-0 whitespace-normal">{advice.formation.label}</span>')
+    s=once(s,"{credit > 0 && '已抵 ' + credit + ' · '}持有 {plan.currentGold} 金",
+      `{credit > 0 && '已抵 ' + credit + ' · '}
+            {plan.canCompleteNow ? '合成后剩 ' + (plan.currentGold-plan.targetEffectiveCost) : '持有 ' + plan.currentGold} 金`)
     s=once(s,'min-w-0 truncate font-bold text-[#5CF2E5]', 'min-w-0 whitespace-normal font-bold text-[#5CF2E5]')
     s=once(s,'      <div\n        data-hud-role="fountain-key-tags"',
       '      {(uniqueTags.length>0 || advice.fountainRationale) && <div\n        data-hud-role="fountain-key-tags"')
@@ -191,6 +197,11 @@ export function readability({read,write,asset,once,between}) {
       '53,036',`)
   tests=once(tests,"    expect(text).toContain('强化优选')",`    expect(text).not.toMatch(/三卡|87[.]44%|ARAMGG/)
     expect(text).toContain('强化优选')`)
+  tests=once(tests,"    expect(route).toContain('残疫')\n    expect(route).toContain('三件')",`    expect(route).not.toContain('残疫')
+    expect(route).toContain('第 2 件')
+    expect(route).toContain('41.47%')
+    const evidence=renderToStaticMarkup(<PurchaseReference choice={data} items={seed.items} />)
+    expect(evidence).toContain('三件顺序 · 帝国指令 → 残疫 → 视界专注')`)
   write(workspace,tests)
 
   const scoring='tests/mayhemScoring.test.ts'

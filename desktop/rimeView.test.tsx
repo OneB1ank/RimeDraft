@@ -1,3 +1,4 @@
+import { FormationReference, PurchaseReference } from '../src/renderer/src/features/hud/components/FountainEvidence'
 import { alignSlots, rowFootprint } from '../src/renderer/src/features/hud/components/BadgeFrame'
 import { computeGameAugmentCardBoxesForCount, buildResolutionAwareCardSlots } from '@shared/layoutGeometry'
 import React from 'react'
@@ -310,4 +311,26 @@ it('uses the same Talon partner when two published pairs tie exactly, in either 
         id:'1310',partner:'1025',games:951,rate:.5247,resg:true
       })
   }
+})
+
+it('names each shopping target once and distinguishes a completed set from a purchase slot',()=>{
+  const formation={cards:['1373','1068'],equipment:['3118','4005','4628'],missing:['4628'],
+    games:1115,winRate:.4484,label:'双卡补强 · 视界专注',detail:'视界专注 · 先后未知',supported:false}
+  const choice={itemId:'4628',augmentId:'1373',augmentName:'缩小引擎',order:['4005','3118','4628'],
+    games:119416,winRate:.4147}
+  const line=(setup=formation,target='4628')=>renderToStaticMarkup(
+    <FormationReference formation={setup} items={seed.items} target={target}/>).replace(/<[^>]+>/g,'')
+  expect(line()).not.toMatch(/视界专注|残疫|帝国指令/)
+  for (const term of ['双卡','三件套共现','1,115','44.84%','ResG']) expect(line()).toContain(term)
+  expect(line({...formation,missing:['4005','4628']})).toContain('帝国指令')
+  expect(line({...formation,missing:['4005','4628']})).not.toContain('视界专注')
+  expect(line(formation,'3089')).toContain('后续常配')
+  expect(line({...formation,games:499})).toBe('')
+  expect(line({...formation,games:999,cards:['1373']})).toBe('')
+  const receipt=(patch:Partial<typeof choice>={})=>renderToStaticMarkup(
+    <PurchaseReference choice={{...choice,...patch}} items={seed.items}/>).replace(/<[^>]+>/g,'')
+  expect(receipt()).not.toContain('视界专注')
+  for(const term of ['缩小引擎','第 3 件','119,416','41.47%','ARAMKit'])expect(receipt()).toContain(term)
+  for (const patch of [{games:499},{winRate:NaN},{winRate:-.1},{winRate:1.2},{itemId:'invalid'},{order:['4005','3118']}])
+    expect(receipt(patch)).toBe('')
 })
