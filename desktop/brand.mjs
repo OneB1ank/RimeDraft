@@ -77,6 +77,27 @@ export function brand({read,write,once,between,asset}) {
   patch('src/main/window/windowManager.ts',s=>once(s,
     "const prod = resolve(process.resourcesPath || '', '../resources/icon.png')",
     "const prod = resolve(process.resourcesPath || '', 'icon.png')"))
+  // Describe real window transitions. Memory varies by data, driver and OS.
+  patch(ui+'features/settings/sections/GeneralSection.tsx',s=>{
+    s=once(s,'后台驻留与低内存休眠策略','后台与内存')
+    s=once(s,'采用真销毁休眠架构：空闲托盘待命仅占约 60MB 内存，进入对局自动释放主窗口渲染进程。',
+      '图鉴最小化 30 秒后释放页面和图片缓存。恢复窗口时会重新载入，保留当前英雄、标签和已选强化。')
+    s=once(s,'关闭主窗口时休眠驻留系统托盘','关闭主窗口后留在托盘')
+    s=once(s,'点击右上角关闭时销毁主窗口释放 ~150MB 内存，双击任务栏托盘图标秒开恢复',
+      '点关闭会释放主窗口。双击托盘图标重新打开，右键可彻底退出。')
+    s=once(s,'进入游戏对局时自动休眠主窗口（推荐单屏玩家开启）','进入对局后释放主窗口')
+    return once(s,'对局内由全屏穿透原位 HUD 全程接管推荐；若你有副屏想常驻查阅英雄图鉴可关闭此项',
+      '局内浮窗继续显示选卡和出装建议。想在副屏查看图鉴时可关闭此项。')
+  })
+  patch(ui+'features/settings/sections/AboutDiagnosticsSection.tsx',s=>{
+    s=once(s,'合规安全声明与开源数据致谢','使用说明与数据来源')
+    return between(s,'          本软件严格遵守 Riot /', '        </CardContent>', `          霜策是独立社区项目。默认通过本地接口读取对局状态，用屏幕识别辅助选卡。
+          「实验性交互」中的写入操作须单独开启。请遵守所在地区的游戏规则。
+          基础统计来自 <strong className="text-foreground">czgreat/aramhex-data</strong>
+          （CC BY-NC 4.0，署名、非商业使用）。可选扩展会分开标注来源、日期和样本量。
+`)
+  })
+  patch('src/shared/changelogParser.ts',s=>once(s,'发布（100% 纯只读安全模式）。','已发布。'))
   const logo=asset('rimedraft.svg')
   const data='data:image/svg+xml;base64,'+Buffer.from(logo).toString('base64')
   patch(ui+'components/SimulatorBar.tsx',s=>between(s,'          <svg viewBox="0 0 32 32"', '          <div\n            title={',

@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { expect, it } from 'vitest'
 import { itemIndex, shopLabel, knownItem, matchesSearchQuery } from '../src/shared/itemIndex'
 import { matchesSearchQuery as original, toPinyinIndex } from '../src/shared/pinyin'
-import { withSpellings } from '../src/main/data/extraSpellings'
+import { withSpellings } from '../src/shared/extraSpellings'
 import type { SeedBundle } from '@shared/types'
 
 const seed:SeedBundle=JSON.parse(readFileSync('resources/seed-data/seed-bundle.json','utf8'))

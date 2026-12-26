@@ -7,6 +7,7 @@ import { hibernate } from './hibernate.mjs'
 import { catalog } from './catalog.mjs'
 import { createRequire } from 'node:module'
 import { lightSearch } from './lightSearch.mjs'
+import { smallTitles } from './smallTitles.mjs'
 import { ocrFrames } from './ocrFrames.mjs'
 import { optimizeMatcher } from './ocrMatcher.mjs'
 import { readability } from './readability.mjs'
@@ -80,6 +81,7 @@ function finish() {
   readability(context)
   optimizeMatcher(context)
   ocrFrames(context)
+  smallTitles(context)
   catalog(context)
   lightSearch({...context,pinyin:createRequire(join(plus,'package.json'))('pinyin-pro').pinyin})
   native(context)
@@ -138,6 +140,7 @@ function finish() {
     "src/renderer/src/features/settings/sections/AboutDiagnosticsSection.tsx",
     "src/renderer/src/features/settings/sections/DiagnosticReportsSection.tsx",
     "src/renderer/src/features/settings/sections/ExperimentalClientSection.tsx",
+    "src/renderer/src/features/settings/sections/GeneralSection.tsx",
     "src/renderer/src/features/settings/sections/MayhemPackageCard.tsx",
     "src/renderer/src/features/settings/sections/UpdateChannelSection.tsx",
     "src/renderer/src/hooks/useWorkspaceBootstrap.ts",

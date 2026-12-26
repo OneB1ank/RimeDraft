@@ -1,0 +1,68 @@
+import { computeGameAugmentCardBoxesForCount, GAME_CARD_STEP_BY_H } from '@shared/layoutGeometry'
+import type { WindowBoundsRect } from '@shared/types'
+import type { ParsedOcrPass, StripGeometryHint } from './ocrColumnMatcher'
+import { preprocessInvertedDarkOnWhiteBgra } from './ocrSlotRecovery'
+import { isExplicitStatAnvilText } from './statAnvilTextGuard'
+
+export type SmallTitles = {
+  bandBgra: Buffer
+  bandRect: WindowBoundsRect
+  gameW: number
+  gameH: number
+  totalSlots: 2 | 3 | 4
+  iconScore: number
+}
+
+type ReadStrip = (image:Buffer,width:number,height:number,geometry:StripGeometryHint)=>Promise<ParsedOcrPass|undefined>
+
+// Isolate the inner 80% of each title, normalize each slot separately and
+// keep all columns on one white sheet. Never OCR the tooltip or description.
+export function buildSmallTitles({bandBgra,bandRect:band,gameW,gameH,totalSlots,iconScore}:SmallTitles) {
+  if (gameH<480 || gameH>800 || totalSlots===2 || !(iconScore>=.70)) return
+  if (bandBgra.length!==band.width*band.height*4) return
+  const boxes=computeGameAugmentCardBoxesForCount(gameW,gameH,totalSlots)
+  const scale=2,pad=24
+  const step=Math.round(gameH*GAME_CARD_STEP_BY_H*scale)
+  const width=step*totalSlots
+  const height=boxes[0].titleBand.height*scale+2*pad
+  if (width>2400 || height>160) return
+  const sheet=Buffer.alloc(width*height*4,255)
+  for (const box of boxes) {
+    const rect=box.titleBand
+    const inset=Math.round(rect.width*.1)
+    const x=rect.x+inset-band.x,y=rect.y-band.y,w=rect.width-2*inset,h=rect.height
+    if (x<0 || y<0 || w<24 || x+w>band.width || y+h>band.height) return
+    const tile=Buffer.allocUnsafe(w*h*4)
+    for (let row=0;row<h;row++) {
+      const src=((y+row)*band.width+x)*4
+      bandBgra.copy(tile,row*w*4,src,src+w*4)
+    }
+    const inv=preprocessInvertedDarkOnWhiteBgra(tile,w,h,scale,pad)
+    if (inv.width>step || inv.height!==height) return
+    const left=Math.round((box.slotIndex+.5)*step-inv.width/2)
+    for (let row=0;row<height;row++) {
+      inv.bgra.copy(sheet,(row*width+left)*4,row*inv.width*4,(row+1)*inv.width*4)
+    }
+  }
+  return {sheet,width,height,geometry:{stripOriginX:(gameW-width/scale)/2,stripScale:scale,gameW,gameH}}
+}
+
+// Only a failed, otherwise healthy native pass can request this retry. A
+// single fuzzy word or a mismatched column count can never introduce a pick.
+export async function recoverSmallTitles(input:SmallTitles,first:ParsedOcrPass,read:ReadStrip) {
+  if (first.matchedIds.length || first.diagnosticReason || isExplicitStatAnvilText(first.rawLines)) return
+  const strip=buildSmallTitles(input)
+  if (!strip) return
+  const other=await read(strip.sheet,strip.width,strip.height,strip.geometry)
+  if (!other || other.diagnosticReason || other.totalSlots!==input.totalSlots ||
+      other.slotMap.size<2 || other.matchedIds.length!==other.slotMap.size ||
+      new Set(other.slotMap.values()).size!==other.slotMap.size ||
+      !(other.avgConf >= (other.slotMap.size===input.totalSlots ? .76 : .85)) ||
+      isExplicitStatAnvilText(other.rawLines)) return
+  for (const slot of other.slotMap.keys()) {
+    const offset=other.slotOffsetsByStep?.[slot]
+    if (offset===undefined || !Number.isFinite(offset) ||
+        Math.abs(offset-(slot-(input.totalSlots-1)/2))>.16) return
+  }
+  return other
+}

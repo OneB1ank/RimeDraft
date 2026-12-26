@@ -15,11 +15,17 @@ export function lightSearch({read,write,once,between,asset,assert,pinyin}) {
   assert.ok(start>=0)
   write('src/shared/itemIndex.ts',once(asset('itemIndex.ts'),'__ITEM_SPELLINGS__',JSON.stringify(index))+
     '\n'+matcher.slice(start))
-  write('src/main/data/extraSpellings.ts',asset('extraSpellings.ts'))
+  write('src/shared/extraSpellings.ts',asset('extraSpellings.ts'))
+  // The component fixture supplies invented equipment. Pass it through
+  // the same main-process enrichment as a real catalog notification.
+  const test='tests/commandPalette.v106.test.tsx'
+  write(test,"import { withSpellings } from '../src/shared/extraSpellings'\n"+
+    once(read(test),'    ...overrides\n  }\n  const render =',
+      '    ...overrides\n  }\n  if (props.items) props.items=structuredClone(withSpellings(props.items))\n  const render ='))
   write('tests/rimeIndex.test.ts',asset('rimeIndex.test.ts'))
   for (const file of ['state/runtimeStore','ipc/registerDataAndGameIpc','ipc/registerSystemAndPrefsIpc']) {
     const path='src/main/'+file+'.ts'
-    let src="import { withSpellings } from '../data/extraSpellings'\n"+read(path)
+    let src="import { withSpellings } from '@shared/extraSpellings'\n"+read(path)
     if (!file.endsWith('SystemAndPrefsIpc')) src=once(src,'items: bundle.items,','items: withSpellings(bundle.items),')
     if (file.startsWith('state')) {
       src=once(src,'Object.entries(bundle.items)','Object.entries(withSpellings(bundle.items))')
