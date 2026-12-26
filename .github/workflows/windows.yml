@@ -71,7 +71,16 @@ jobs:
           if ($LASTEXITCODE) { throw 'baseline' }
           Copy-Item -Recurse .qa/native-win32-x64 ../dist/plus
       - name: Connect the Rust engine to the pinned UI
-        run: node desktop/prepare.mjs rust
+        run: node desktop/prepare.mjs hybrid
+      - name: Measure the previous hybrid host before applying memory optimizations
+        working-directory: .plus-build
+        run: |
+          pnpm build
+          if ($LASTEXITCODE) { throw 'hybrid build' }
+          pnpm test:native
+          if ($LASTEXITCODE) { throw 'hybrid baseline' }
+          Copy-Item -Recurse .qa/native-win32-x64 ../dist/hybrid
+      - run: node desktop/prepare.mjs optimize
       - name: Compare Plus and Rust on all champions and combination scenarios
         working-directory: .plus-build
         run: |
@@ -111,6 +120,7 @@ jobs:
           name: QA
           path: |
             dist/plus/
+            dist/hybrid/
             dist/rust/
             dist/images/
             .plus-build/.qa/native-win32-x64/*.json

@@ -8,7 +8,9 @@ export function instrument({read,write,once,fixture}) {
     return entry.slice(entry.indexOf('// Trim Chromium'),entry.indexOf('// HexBuddy runs elevated'))
   }
   let s=read(file)
-  if(!fixture) {
+  if(typeof fixture==='string') {
+    s="import {setVisionTick,syncVisionTimer} from '../../src/main/state/runtimeStore'\n"+s
+    s=once(s,'\n}\n\nconst watchdog','\n'+fixture+'\n}\n\nconst watchdog')
     s=once(s,'sandbox: false,','sandbox: true,')
     const a=s.indexOf(marker), b=s.indexOf('// Pin only',a)
     write(file,s.slice(0,a)+marker+'\n'+flags()+s.slice(b))
@@ -18,7 +20,7 @@ export function instrument({read,write,once,fixture}) {
   s=once(s,'// Pin only',marker+'\n'+flags()+'// Pin only')
   s=once(s,'  async function settleImages',fixture('profile')+'\n  async function settleImages')
   s=once(s,'    const switched=await change()', "    await profile('overview')\n    const switched=await change()")
-  s=once(s,'    const ids = await evaluate<string[]>', "    await profile('rank')\n    await hoverBench(main)\n    const ids = await evaluate<string[]>")
+  s=once(s,'    const ids = await evaluate<string[]>', "    await profile('rank')\n    await hoverBench(main)\n"+fixture('checkRank')+"\n    const ids = await evaluate<string[]>")
   s=once(s,"    main.setContentSize(1280,720)",`    await profile('browse')
     if(profiling) {
       main.minimize()

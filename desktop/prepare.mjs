@@ -47,7 +47,21 @@ if(process.argv[2] === 'baseline'){
   instrument({read,write,once,fixture:name=>readFileSync(join(root,'desktop',name+'.inc'),'utf8')})
   process.exit(0)
 }
-assert.equal(process.argv[2],'rust')
+function applyPerformanceChanges(){
+  const fragment=name=>readFileSync(join(root,'desktop',name+'.inc'),'utf8')
+  optimize({read,write,once,between,assert,rankWindow:fragment('rank')})
+  instrument({read,write,once,fixture:fragment('timers')})
+  assert.equal(git('diff','--name-only','HEAD','--','src/renderer','src/preload','src/main/window'),
+    ['src/main/window/windowManager.ts','src/renderer/src/components/HeroGuide.tsx'].join('\n'))
+  assert.ok(existsSync(join(plus,'resources/native/hexbuddy-ocr.exe')))
+  console.log('Pinned Plus UI, sandboxed preload, scoped renderer optimizations.')
+}
+if(process.argv[2]==='optimize'){
+  assert.ok(read('src/main/data/synergyEngine.ts').includes('guideScores'))
+  applyPerformanceChanges()
+  process.exit(0)
+}
+assert.ok(['hybrid','rust'].includes(process.argv[2]))
 assert.equal(git('diff','--name-only','--','src','package.json'),'')
 assert.ok(read(smoke).includes('guide.png'),'Run baseline preparation first')
 const pkg=JSON.parse(read('package.json'))
@@ -150,10 +164,4 @@ write(schema,once(read(schema),'    combos(value.pairs, 2) &&',`    combos(value
        value.recentPairCount>=0 && Array.isArray(value.pairs) &&
        value.recentPairCount<=value.pairs.length && singles(value.recentPairSingles))) &&`))
 
-optimize({read,write,once,between,assert})
-instrument({read,write,once})
-// Verify that the render changes are limited to the approved component.
-assert.equal(git('diff','--name-only','HEAD','--','src/renderer','src/preload','src/main/window'),
-  ['src/main/window/windowManager.ts','src/renderer/src/components/HeroGuide.tsx'].join('\n'))
-assert.ok(existsSync(join(plus,'resources/native/hexbuddy-ocr.exe')))
-console.log('Pinned Plus UI, sandboxed preload, scoped renderer optimizations.')
+if(process.argv[2]==='rust') applyPerformanceChanges()

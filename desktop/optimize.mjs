@@ -1,5 +1,5 @@
 // Source anchors refer to the immutable Plus checkout. Reject unexpected versions.
-export function optimize({read,write,once,between,assert}) {
+export function optimize({read,write,once,between,assert,rankWindow}) {
   const entry = 'src/main/index.ts'
   const manager = 'src/main/window/windowManager.ts'
   const store = 'src/main/state/runtimeStore.ts'
@@ -44,7 +44,17 @@ let deliveredHud:`)
   main=once(main,'    }, 300)','    })')
   main=once(main,'  if (runtime.hudLoopTimer) clearInterval(runtime.hudLoopTimer)','  setVisionTick()')
   main=once(main,'--max-old-space-size=384','--max-old-space-size=384 --optimize-for-size --max-semi-space-size=4')
+  // Preserve the 300ms cancellation check for a pending report even in
+  // the gap before the live watcher observes a game. No idle timer otherwise.
+  main=once(main,`    setVisionTick(() => {
+      diagnosticReports.suspendIfBlocked()`, '    setVisionTick(() => {')
   write(entry,main)
+  const report='src/main/diagnostics/diagnosticReportService.ts'
+  let service=once(read(report),'      this.inFlight = request',
+    '      this.inFlight = request\n      const guard=setInterval(()=>this.suspendIfBlocked(),300)')
+  service=once(service,'        if (this.inFlight === request) this.inFlight = null',
+    '        clearInterval(guard)\n        if (this.inFlight === request) this.inFlight = null')
+  write(report,service)
 
   // The pivot panel and the rank rows use identical bound items. Build them
   // once, including a fallback for cards missing from the valid rank table.
@@ -70,7 +80,12 @@ let deliveredHud:`)
   const a=view.indexOf('        <div\n          aria-label="英雄海克斯推荐"')
   const b=view.indexOf("      ) : resolvedTab === 'history'",a)
   assert.ok(a>0 && b>a)
-  const block=view.slice(a,b)
+  let block=view.slice(a,b)
+  block=once(block,'<div className="flex-1 min-h-0 overflow-y-auto overscroll-contain divide-y divide-white/[0.045]">',
+    '<RankWindow count={col.list.length} filter={query}>{(lo,hi) => <>')
+  block=once(block,'{col.list.map((st) => {','{col.list.slice(lo,hi).map((st,offset) => {')
+  block=once(block,'data-augment-row="1"','data-augment-row="1" data-rank-index={lo+offset}')
+  block=once(block,'              </div>\n            </section>','              </>}</RankWindow>\n            </section>')
   const table=`
 const RankColumns=React.memo(function RankColumns({
   columns,augments,query,setHoveredAug,onOpenInAugmentDex
@@ -85,7 +100,7 @@ const RankColumns=React.memo(function RankColumns({
 `+block+`  )
 })
 `
-  write(rank,view.slice(0,a)+`        <RankColumns columns={columns} augments={augments} query={query}
+  write(rank,"import { catalogWindow } from '../hooks/catalogWindow'\n"+view.slice(0,a)+`        <RankColumns columns={columns} augments={augments} query={query}
           setHoveredAug={setHoveredAug} onOpenInAugmentDex={onOpenInAugmentDex} />
-`+view.slice(b)+table)
+`+view.slice(b)+table+rankWindow)
 }
