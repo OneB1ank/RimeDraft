@@ -3,10 +3,12 @@
 export function readability({read,write,asset,once}) {
   const root='src/renderer/src/'
   const hud=root+'features/hud/components/'
-  write(hud+'itemText.ts',asset('itemText.ts'))
+  write('src/shared/itemText.ts',asset('itemText.ts'))
+  write(hud+'missingIcon.ts',asset('missingIcon.ts'))
   const modify=(component,imports,fn)=>{
     const file=hud+component+'.tsx'
-    write(file,"import { "+imports+" } from './itemText'\n"+fn(read(file)))
+    const source=imports==='missingIcon'?'./missingIcon':'@shared/itemText'
+    write(file,"import { "+imports+" } from '"+source+"'\n"+fn(read(file)))
   }
   modify('HudFountainItemStrip','missingIcon',s=>s.replaceAll('<img src={','<img onError={missingIcon} src={'))
   modify('HudTopControlBar','missingIcon',s=>once(s,'<img src={nextItem.iconUrl} alt=""',

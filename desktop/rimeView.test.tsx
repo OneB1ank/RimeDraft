@@ -1,4 +1,4 @@
-import { componentText,kitText } from '../src/renderer/src/features/hud/components/itemText'
+import { componentText,kitText } from '../src/shared/itemText'
 import React from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { it, expect } from 'vitest'
