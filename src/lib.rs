@@ -1,4 +1,7 @@
-//! Evidence used for sorting. Never present a ranking key as an observed win rate.
+pub mod engine;
+pub mod pack;
+
+// Evidence used for sorting. Never present a ranking key as an observed win rate.
 pub fn conservative_rate(rate: f64, games: u32) -> f64 {
     if games == 0 || !(0.0..=1.0).contains(&rate) {
         return 0.0;

@@ -1,0 +1,199 @@
+import { Label, Btn, StatLine, Choice, StatRow, Match } from "controls.slint";
+export { StatRow, Match }
+export component AppWindow inherits Window {
+    title: "霜策   /   RimeDraft";
+    background: #10171d;
+    icon: @image-url("mark.svg");
+    default-font-family: "Microsoft YaHei UI";
+    default-font-size: 14px;
+    preferred-width: 1100px;
+    preferred-height: 742px;
+    min-width: compact ? 450px : 940px;
+    min-height: compact ? 292px : 655px;
+    always-on-top: compact;
+    in property <bool> compact: false;
+    in property <string> hero: "艾希";
+    in property <string> subtitle: "寒冰射手   ·   Ashe";
+    in property <string> hero-info: "国服  43.99%    /    946 万场";
+    in property <string> edition: "26.24   ·   本地数据";
+    in property <int> tab: 0;
+    in property <string> heading: "下一张强化";
+    in property <string> context: "已选两张  /  优先显示同英雄的三卡记录";
+    in property <string> primary: "大法师";
+    in property <string> summary: "缩小引擎  +  循环往复  +  大法师";
+    in property <string> note: "全球三卡  ·  314 胜 / 405 场  ·  样本少于 500 场";
+    in property <string> value: "77.53%";
+    in property <string> badge: "三卡实测";
+    in property <string> left-title: "已选强化";
+    in property <[string]> chosen: ["缩小引擎","循环往复"];
+    in property <[string]> extras: ["","",""];
+    in property <string> extra-title: "本轮候选";
+    in property <string> extra-tip: "留空时浏览全部强化";
+    in property <[string]> filters: ["综合","三卡","双卡","单卡"];
+    in property <int> filter: 0;
+    in property <string> option: "≥ 100 场";
+    in property <string> more: "加入候选";
+    in property <string> empty: "没有匹配记录，试试其他筛选。";
+    in property <[StatRow]> rows;
+    in property <int> selected: 0;
+    in property <int> page: 0;
+    in property <int> pages: 1;
+    in property <string> foot: "按样本量校正排序。观察胜率不等于选取收益。";
+    in property <string> picker;
+    in property <[Match]> matches;
+    in property <string> match-count;
+    callback action(string, int);
+    callback search(string);
+    private property <length> gutter: max(22px,min(self.width * 0.03, 52px));
+    private property <length> side: max(243px, min(self.width * 0.25, 312px));
+    private property <length> top: 86px;
+    private property <length> body-h: self.height - top - 24px;
+    private property <length> gap: 9px;
+    private property <bool> dense: root.height < 700px;
+    if !root.compact: Rectangle {
+        x: 0px; y: 0px; width: parent.width; height: 64px; background: #111a20;
+        Image { x: root.gutter; y: 15px; width: 32px; height: 32px; source: @image-url("mark.svg"); }
+        Label { x: root.gutter + 45px; width: 61px; text: "霜策"; font-size: 21px; font-weight: 700; letter-spacing: 2px; }
+        Label { x: root.gutter + 104px; width: 110px; text: "RIMEDRAFT"; color: #8fa4ac; font-size: 11px; font-weight: 700; letter-spacing: 1.5px; }
+        for t[i] in ["强化联动","装备路线","阵容对策","数据来源"]: Btn {
+            x: root.side + root.gutter + 19px + i * 94px; y: 13px;
+            width: 90px; height: 38px; caption: t; quiet: true; active: root.tab == i;
+            fire => { root.action("tab",i); }
+        }
+        Btn { x: parent.width - root.gutter - 108px; y: 14px; width: 108px; caption: "↗    迷你窗"; fire => { root.action("compact",1); } }
+        Rectangle { y: 63px; height: 1px; background: #243138; }
+    }
+    if !root.compact: Rectangle {
+        x: root.gutter; y: root.top; height: root.body-h; width: root.side;
+        hero-block := Rectangle {
+            x: 0px; y: 0px; width: parent.width; height: root.dense ? 137px : 165px; border-radius: 14px; clip: true;
+            Image { width: parent.width; height: parent.height; source: @image-url("summit.svg"); image-fit: cover; }
+            Rectangle { background: @linear-gradient(0deg, #0d181fee, #0d181f00 75%); }
+            Label { x: 18px; y: parent.height - 96px; height: 44px; width: parent.width - 26px; text: root.hero; font-size: 30px; font-weight: 700; }
+            Label { x: 18px; y: parent.height - 53px; height: 20px; text: root.subtitle; color: #b8cfd3; }
+            Label { x: 18px; y: parent.height - 30px; height: 20px; text: root.hero-info; font-size: 12px; color: #a3babf; }
+            TouchArea { mouse-cursor: pointer; clicked => { root.action("open",0); } }
+            Btn { x: parent.width - 91px; y: 12px; width: 80px; height: 31px; caption: "切换英雄"; size: 13px; fire => { root.action("open",0); } }
+        }
+        Label { x: 2px; y: hero-block.height + 11px; height: 36px; text: root.left-title; font-weight: 600; font-size: 15px; }
+        Btn { x: parent.width - 49px; y: hero-block.height + 11px; width: 49px; caption: "清空"; size: 13px; quiet: true; fire => { root.action("clear",0); } }
+        for name[i] in root.chosen: Choice {
+            y: hero-block.height + 54px + i * (self.height + root.gap);
+            width: parent.width; height: root.dense ? 43px : 49px; name: name;
+            number: "0" + (i + 1); hint: root.tab == 2 ? "选择队友" : "选择强化";
+            choose => { root.action("open",i+1); }
+            clear => { root.action("remove",i+1); }
+        }
+        extra := Rectangle {
+            y: hero-block.height + (root.dense ? 169px : 184px); height: parent.height - self.y - 29px;
+            Rectangle { x: 0px; y: 0px; height: 1px; background: #27353b; }
+            Label { x: 2px; y: 13px; height: 24px; text: root.extra-title; font-weight: 600; font-size: 15px; }
+            Label { x: 2px; y: 37px; height: 21px; text: root.extra-tip; color: #91a5ae; font-size: 12px; }
+            for name[i] in root.extras: Choice {
+                y: 67px + i * (self.height + 8px); width: parent.width; height: min(46px, (parent.height - 87px)/3);
+                name: name; number: i == 0 ? "A" : i == 1 ? "B" : "C";
+                hint: root.tab == 2 ? "选择对手" : root.tab == 1 ? "选择已购装备" : "指定候选";
+                choose => { root.action("open",i+3); }
+                clear => { root.action("remove",i+3); }
+            }
+        }
+        Rectangle { y: parent.height - 18px; x: 3px; background: #8be7c6; border-radius: 3px; width: 6px; height: 6px; }
+        Label { x: 18px; y: parent.height - 29px; height: 28px; font-size: 12px; text: root.edition; color: #93aab2; }
+    }
+    if !root.compact: Rectangle {
+        x: root.gutter + root.side + 30px; y: root.top; width: root.width - self.x - root.gutter; height: root.body-h;
+        Label { x: 0px; y: 0px; height: 36px; width: parent.width - 130px; text: root.heading; font-size: 24px; font-weight: 700; }
+        Label { x: 0px; y: 37px; height: 24px; width: parent.width - 130px; text: root.context; color: #9caeb5; font-size: 13px; }
+        Btn { x: parent.width - 108px; y: 10px; width: 108px; caption: root.option; enabled: root.option != ""; fire => { root.action("option",0); } }
+        lead := Rectangle {
+            y: 74px; height: root.dense ? 122px : 139px; border-radius: 14px;
+            background: @linear-gradient(108deg, #1c3836, #162a2e 70%, #1c3437);
+            border-width: 1px; border-color: #2d4b48; clip: true;
+            for offset in [0, 1, 2]: Rectangle {
+                x: parent.width - 224px - offset*23px; y: -73px - offset*23px; width: 280px + offset*46px;
+                height: self.width; border-radius: self.width/2; border-width: 1px; border-color: #a4efd010;
+            }
+            Label { x: 21px; y: 11px; height: 21px; width: parent.width - 170px; text: root.badge; font-size: 13px; color: #99edcd; font-weight: 600; }
+            Label { x: 20px; y: 33px; height: 37px; width: parent.width - 187px; text: root.primary; font-size: 23px; font-weight: 700; }
+            Label { x: 21px; y: parent.height - 52px; height: 22px; width: parent.width - 145px; text: root.summary; color: #d2e4e2; }
+            Label { x: 21px; y: parent.height - 29px; height: 20px; width: parent.width - 145px; text: root.note; color: #a2c0bf; font-size: 12px; }
+            Label { x: parent.width - 169px; y: 18px; width: 145px; height: 45px; text: root.value; horizontal-alignment: right; font-size: 30px; font-weight: 700; color: #9af0d1; }
+            if root.more != "": Btn { x: parent.width - 123px; y: parent.height - 49px; width: 102px; height: 33px;
+                caption: root.more; size: 13px; solid: true; fire => { root.action("more",root.selected); } }
+        }
+        for name[i] in root.filters: Btn {
+            x: i * min(100px,parent.width / root.filters.length); y: lead.y + lead.height + 14px;
+            width: min(96px,parent.width / root.filters.length - 3px); height: 34px;
+            caption: name; active: i == root.filter; quiet: true; fire => { root.action("filter",i); }
+        }
+        table := Rectangle {
+            y: lead.y + lead.height + 56px; height: parent.height - self.y - 49px;
+            Label { x: 48px; y: 0px; height: 28px; text: root.tab == 3 ? "来源 / 样本口径" : "名称 / 证据"; color: #80959e; font-size: 12px; }
+            Label { x: parent.width - 246px; width: 90px; y: 0px; height: 28px; text: root.tab == 2 ? "提示" : "类型"; color: #80959e; font-size: 12px; }
+            Label { x: parent.width - 161px; width: 78px; y: 0px; height: 28px; text: root.tab == 3 ? "组数" : "场次"; horizontal-alignment: right; color: #80959e; font-size: 12px; }
+            Label { x: parent.width - 83px; width: 67px; y: 0px; height: 28px; text: root.tab == 3 ? "" : "胜率"; horizontal-alignment: right; color: #80959e; font-size: 12px; }
+            for entry[i] in root.rows: StatLine {
+                y: 34px + i * (self.height + 5px); width: parent.width; height: (parent.height - 49px)/4;
+                entry: entry; rank: root.page * 4 + i + 1; selected: root.selected == i;
+                pick => { root.action("pick",i); }
+            }
+            if root.rows.length == 0: Label { y: 40px; text: root.empty; color: #a7b9be; horizontal-alignment: center; }
+        }
+        Label { x: 0px; y: parent.height - 33px; height: 30px; width: parent.width - 168px; text: root.foot; font-size: 12px; color: #93a6af; }
+        Btn { x: parent.width - 143px; y: parent.height - 35px; width: 34px; height: 32px; caption: "‹"; size: 20px; enabled: root.page > 0; fire => { root.action("page",-1); } }
+        Label { x: parent.width - 107px; y: parent.height - 35px; width: 71px; height: 32px; text: (root.page+1) + " / " + root.pages; horizontal-alignment: center; color: #adc0c7; font-size: 13px; }
+        Btn { x: parent.width - 34px; y: parent.height - 35px; width: 34px; height: 32px; caption: "›"; size: 20px; enabled: root.page + 1 < root.pages; fire => { root.action("page",1); } }
+    }
+    if root.compact: Rectangle {
+        x: 15px; y: 11px; width: root.width - 30px; height: root.height - 22px;
+        Label { x: 0px; y: 0px; text: root.hero + "   /   " + root.heading; height: 33px; width: parent.width - 98px; font-size: 16px; font-weight: 600; }
+        Btn { x: parent.width - 80px; y: 0px; height: 32px; width: 80px; caption: "返回主窗"; fire => { root.action("compact",0); } }
+        Label { text: root.summary; y: 35px; height: 23px; color: #98e4ce; }
+        Label { text: root.note; y: 58px; height: 20px; color: #a4b8bf; font-size: 12px; }
+        for e[i] in root.rows: StatLine {
+            y: 88px + (self.height + 5px)*i; height: (parent.height - 110px)/4; width: parent.width;
+            entry: e; rank: root.page * 4 + i + 1; selected: root.selected == i; compact: true;
+            pick => { root.action("pick",i); }
+        }
+        if root.rows.length == 0: Label { y: 80px; height: 52px; text: root.empty; }
+    }
+    if root.picker != "": Rectangle {
+        background: #040910c9;
+        TouchArea { clicked => { root.action("close",0); } }
+        box := Rectangle {
+            x: (parent.width - self.width)/2; y: (parent.height - self.height)/2;
+            width: 530px; height: 552px; background: #151f25; border-color: #38494e; border-width: 1px; border-radius: 16px;
+            TouchArea {}
+            Label { x: 24px; y: 14px; width: 420px; height: 35px; text: root.picker; font-size: 19px; font-weight: 600; }
+            Btn { x: parent.width - 53px; y: 11px; width: 38px; caption: "×"; quiet: true; size: 22px; fire => { root.action("close",0); } }
+            Rectangle {
+                x: 22px; y: 62px; height: 44px; width: parent.width - 44px; border-radius: 9px;
+                background: #10171d; border-width: 1px; border-color: search.has-focus ? #88dcbd : #4c636a;
+                if search.text == "": Label { x: 14px; text: "输入名称或编号，按回车选择首项"; color: #8299a3; }
+                search := TextInput {
+                    x: 14px; width: parent.width - 28px; height: parent.height;
+                    font-size: 16px; color: #f5fffc; vertical-alignment: center;
+                    edited => { root.search(self.text); }
+                    accepted => { root.action("match",0); }
+                    key-pressed(e) => {
+                        if e.text == Key.Escape { root.action("close",0); return accept; }
+                        if e.text == Key.PageDown { root.action("browse",1); return accept; }
+                        if e.text == Key.PageUp { root.action("browse",-1); return accept; }
+                        return reject;
+                    }
+                }
+            }
+            init => { search.focus(); }
+            for candidate[i] in root.matches: Rectangle {
+                x: 22px; y: 119px + i * 46px; width: parent.width - 44px; height: 44px;
+                background: hit.has-hover ? #274738 : i == 0 ? #202f35 : transparent; border-radius: 7px;
+                Label { x: 13px; width: 213px; text: candidate.name; font-size: 15px; font-weight: 600; }
+                Label { x: 230px; width: parent.width - 242px; text: candidate.detail; color: #9fb2b9; font-size: 13px; horizontal-alignment: right; }
+                hit := TouchArea { mouse-cursor: pointer; clicked => { root.action("match",i); } }
+            }
+            Label { x: 26px; y: 497px; height: 36px; text: root.match-count; color: #adc0c6; }
+            Btn { x: parent.width - 176px; y: 497px; width: 72px; caption: "上一页"; fire => { root.action("browse",-1); } }
+            Btn { x: parent.width - 94px; y: 497px; width: 72px; caption: "下一页"; fire => { root.action("browse",1); } }
+        }
+    }
+}

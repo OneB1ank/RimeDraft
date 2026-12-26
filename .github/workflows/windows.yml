@@ -23,16 +23,38 @@ jobs:
       - run: |
           rustup default stable
           rustc -Vv
-          cargo generate-lockfile
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: dependency-lock
-          path: Cargo.lock
-          retention-days: 1
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           shared-key: rimedraft-msvc
           cache-on-failure: true
           save-if: ${{ github.ref == 'refs/heads/main' }}
       - run: cargo fmt --all -- --check
-      - run: cargo test --locked --release
+      - name: Build local test fixture
+        run: |
+          New-Item -ItemType Directory -Path dist
+          python tools/pack.py --demo --output dist/demo.rime
+      - name: Test recommendation logic and data validation
+        run: cargo test --locked --release
+        env:
+          TEST_PACK: dist/demo.rime
+      - run: cargo build --locked --release
+      - name: Exercise the Windows executable
+        env:
+          SLINT_BACKEND: winit-software
+        run: |
+          Copy-Item target/release/rimedraft.exe dist/RimeDraft.exe
+          Copy-Item LICENSE,NOTICE.md,README.md,tools/pack.py dist
+          foreach ($mode in '--audit','--verify-ui') {
+            $process = Start-Process -FilePath dist/RimeDraft.exe -ArgumentList @($mode,'.') -Wait -PassThru -RedirectStandardError "check-$mode.log"
+            Get-Content "check-$mode.log"
+            if ($process.ExitCode -ne 0) { throw "Smoke test failed: $mode" }
+          }
+          Get-Content audit.json
+          if ((Get-ChildItem *.rgba).Count -ne 4) { throw "Missing UI captures" }
+          Get-FileHash dist/RimeDraft.exe -Algorithm SHA256
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: RimeDraft-windows-x64
+          path: dist/
+          if-no-files-found: error
+          retention-days: 5

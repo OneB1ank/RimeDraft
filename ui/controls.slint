@@ -1,0 +1,97 @@
+export component Label inherits Text {
+    color: #e4edee;
+    font-size: 14px;
+    vertical-alignment: center;
+    overflow: elide;
+}
+
+export component Btn inherits Rectangle {
+    in property <string> caption;
+    in property <bool> active;
+    in property <bool> solid;
+    in property <bool> quiet;
+    in property <bool> enabled: true;
+    in property <length> size: 14px;
+    callback fire();
+    height: 36px;
+    min-width: 30px;
+    border-radius: 8px;
+    background: !enabled ? #192126 : hit.pressed ? #51bb9d : solid ? (hit.has-hover ? #b0ffdc : #90e8c8)
+        : active ? #25433e : hit.has-hover ? #2b383e : quiet ? transparent : #202b31;
+    animate background { duration: 120ms; easing: ease-out; }
+    text := Label {
+        text: root.caption;
+        x: 4px; width: parent.width - 8px;
+        horizontal-alignment: center;
+        font-size: root.size;
+        font-weight: root.active || root.solid ? 700 : 500;
+        color: !root.enabled ? #6c7e83 : root.solid ? #0d2821 : root.active ? #95f4d1 : hit.has-hover ? #ffffff : #b8c6cb;
+    }
+    hit := TouchArea {
+        enabled: root.enabled;
+        mouse-cursor: pointer;
+        clicked => { root.fire(); }
+    }
+    accessible-role: button;
+    accessible-label: caption;
+    accessible-action-default => { root.fire(); }
+}
+
+export component Choice inherits Rectangle {
+    in property <string> name;
+    in property <string> hint;
+    in property <string> number;
+    callback choose();
+    callback clear();
+    border-radius: 10px;
+    border-width: 1px;
+    border-color: hit.has-hover ? #68c4ac : #2a3940;
+    background: hit.has-hover ? #203238 : #19242a;
+    animate background, border-color { duration: 140ms; }
+    Label { x: 14px; width: 25px; text: root.number; color: #8edbc4; font-size: 13px; font-weight: 700; }
+    Label { x: 46px; width: parent.width - 88px; text: root.name == "" ? root.hint : root.name;
+        font-size: 15px; font-weight: 600; color: root.name == "" ? #91a4ac : #e5eeed; }
+    hit := TouchArea { mouse-cursor: pointer; clicked => { root.choose(); } }
+    if root.name != "": Btn { x: parent.width - 38px; y: (parent.height - self.height)/2; width: 32px; size: 18px;
+        quiet: true; caption: "×"; fire => { root.clear(); } }
+}
+
+export struct StatRow {
+    name: string,
+    note: string,
+    count: string,
+    value: string,
+    detail: string,
+    tag: string,
+    small: bool,
+    meter: float,
+}
+export struct Match {
+    name: string,
+    detail: string,
+}
+
+export component StatLine inherits Rectangle {
+    in property <StatRow> entry;
+    in property <int> rank;
+    in property <bool> selected;
+    in property <bool> compact;
+    callback pick();
+    border-radius: 9px;
+    background: selected ? #213731 : hit.has-hover ? #202b32 : #141e24;
+    animate background { duration: 120ms; easing: ease-out; }
+    if root.selected: Rectangle { x: 0px; width: 3px; height: parent.height * 0.49; y: parent.height * 0.255; background: #8de9cb; border-radius: 1.5px; }
+    Label { x: 13px; width: 33px; text: root.rank < 10 ? "0" + root.rank : root.rank;
+        font-size: 13px; color: root.selected ? #91ebca : #72888e; }
+    Label { x: 48px; width: parent.width - (root.compact ? 222px : 302px); y: 0px; height: root.compact ? parent.height : parent.height * 0.59;
+        vertical-alignment: root.compact ? center : bottom; text: root.entry.name; font-weight: 600; font-size: 16px; }
+    if !root.compact: Label { x: 48px; width: parent.width - 305px; y: parent.height * 0.6;
+        height: parent.height * 0.4; vertical-alignment: top; text: root.entry.note; color: #9aadb3; font-size: 12px; }
+    if !root.compact: Label { x: parent.width - 246px; width: 90px; text: root.entry.tag; color: #a9c7c5; font-size: 13px; }
+    Label { x: parent.width - 162px; width: 72px; horizontal-alignment: right; text: root.entry.count; color: root.entry.small ? #efc08c : #aec0c6; }
+    Label { x: parent.width - 83px; width: 67px; horizontal-alignment: right; text: root.entry.value; color: root.selected ? #94edce : #e2edee; font-size: 16px; font-weight: 600; }
+    hit := TouchArea { mouse-cursor: pointer; clicked => { root.pick(); } }
+    accessible-role: button;
+    accessible-label: entry.name;
+    accessible-action-default => { root.pick(); }
+}
