@@ -70,7 +70,11 @@ function index(data: MayhemObservations) {
       }
     }
   }
-  append(data.pairs, data.overall, 'ARAMKit')
+  const prefix = data.recentPairCount ?? 0
+  if (prefix && data.recentPairSingles) {
+    append(data.pairs.slice(0,prefix), data.recentPairSingles, 'ARAMKit')
+    append(data.pairs.slice(prefix), data.overall, 'ARAMKit')
+  } else append(data.pairs, data.overall, 'ARAMKit')
   if (data.resg) append(data.resg.pairs, data.resg.singles, 'ResG')
   append(data.trios, data.trioSingles, 'ARAMGG')
   indices.set(data,table)

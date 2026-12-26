@@ -56,3 +56,16 @@ it('all augment reverse lookups match Plus, including equal-score ordering',()=>
   }
   console.log('Full reverse passes, ms',JSON.stringify({count:ids.length,plus:sample(oldReverse),rust:sample(reverse)}))
 },30000)
+
+it('isolates the fresh pair prior from earlier pairs and stage baselines',()=>{
+  const data = {heroId:'22',source:{patch:'16.24',mode:'normal',pairDate:'2026-12-25'},
+    overall:[['1',10000,0.4],['2',10000,0.42],['3',10000,0.42]],
+    recentPairSingles:[['1',10000,0.65],['2',10000,0.62]],recentPairCount:1,
+    pairs:[[['1','2'],1000,0.55],[['1','3'],1000,0.55]],
+    trios:[],trioSingles:[]} as unknown as MayhemObservations
+  const bundle={mayhem:data,meta:{patch:'16.24',mode:'normal'},augments:{
+    1:{name:'候选'},2:{name:'新样本'},3:{name:'旧样本'}
+  }} as unknown as SeedBundle
+  expect(joint(bundle,'22','1',[{id:'2'}])?.points).toBeLessThan(0)
+  expect(joint(bundle,'22','1',[{id:'3'}])?.points).toBeGreaterThan(0)
+})

@@ -27,6 +27,20 @@ if(process.argv[2] === 'baseline'){
   const measure=readFileSync(join(root,'desktop','measure.inc'),'utf8')
   let test = read(smoke)
   test=once(test, "  await check(\n    'CN stats privacy UI",measure+"\n  await check(\n    'CN stats privacy UI")
+  // Keep the original network-free baseline. A separate visual pass permits
+  // only image GETs from the game's known CDNs, never client APIs or telemetry.
+  test=once(test,'(_details, callback) => callback({ cancel: true })',`(details, callback) => {
+    const url = new URL(details.url)
+    const allow = process.env.RD_IMAGE_CHECK === '1' &&
+      details.resourceType === 'image' && details.method === 'GET' &&
+      url.protocol === 'https:' && !url.port &&
+      ['game.gtimg.cn','raw.communitydragon.org','ddragon.leagueoflegends.com','cdn.communitydragon.org','ddragon.canisback.com'].includes(url.hostname)
+    callback({cancel: !allow})
+  }`)
+  test=once(test,'    const image = await hud.webContents.capturePage()',
+    '    await settleImages(hud)\n    const image = await hud.webContents.capturePage()')
+  const drawer="    await writeFile(\n      join(reportDir, 'hud-shopping-drawer.png')"
+  test=once(test,drawer,'    await settleImages(hud)\n'+drawer)
   write(smoke,test)
   process.exit(0)
 }
@@ -91,6 +105,48 @@ for(const file of [synergy,evidence]){
   write(file.replace('.ts','.original.ts'),git('show','HEAD:'+file)+'\n')
 }
 write('tests/rimeParity.test.ts',readFileSync(join(root,'desktop','parity.test.ts'),'utf8'))
+
+// Keep Plus's two-step validation and pin both supported offline files.
+// Purchase pages retain their original ARAMKit date. Only pair samples change.
+const pairEdition = JSON.parse(readFileSync(join(root,'desktop','pairs.json'),'utf8'))
+assert.equal(pairEdition.date,'2026-12-25')
+assert.match(pairEdition.sha256,/^[a-f0-9]{64}$/)
+assert.ok(Number.isSafeInteger(pairEdition.bytes) && pairEdition.bytes>0)
+const update='src/main/data/mayhemUpdates.ts'
+let u=read(update)
+u=once(u,'export const reviewedEdition = {','const pairEdition = '+JSON.stringify(pairEdition)+'\nexport const reviewedEdition = {')
+u=once(u,"label: '16.24 · 12/24 · ResG 12/22'", "label: '16.24 · 双卡 12/25 · 三卡 12/24 · 出装 12/20'")
+u=once(u,'  private async verified(',`  private bySize(size: number) {
+    if (size===this.edition.bytes) return this.edition
+    if (this.edition===reviewedEdition && size===pairEdition.bytes) return pairEdition
+  }
+
+  private async verified(`)
+u=once(u,'    if (!info.isFile() || info.size !== this.edition.bytes) return',
+  '    const expected = this.bySize(info.size)\n    if (!info.isFile() || !expected) return')
+u=once(u,"hash.digest('hex') !== this.edition.sha256","hash.digest('hex') !== expected.sha256")
+u=once(u,'input.size !== this.edition.bytes','!this.bySize(input.size)')
+u=once(u,'    if (this.local?.compatible(base) && newerEdition(bundled?.info().version, this.edition))',
+  '    if (this.local?.compatible(base) && (newerEdition(bundled?.info().version, this.edition) || (this.local.info().version.pairDate && !bundled?.info().version.pairDate)))')
+u=once(u,'    const available = compatible && pack !== this.local && newerEdition(info?.version, this.edition)',
+  '    const available = compatible && ((pack !== this.local && newerEdition(info?.version, this.edition)) || (this.edition === reviewedEdition && !info?.version.pairDate))')
+u=once(u,"              : '已启用扩展，未发现更新的已核验版本。'",
+  "              : info?.version.pairDate ? '双卡 12/25 · 三卡 12/24 · 出装 12/20。保留榜外旧双卡。' : '已启用扩展，未发现更新的已核验版本。'")
+write(update,u)
+
+const types='src/shared/mayhem.ts'
+write(types,once(once(read(types),'export interface MayhemSource {','export interface MayhemSource {\n  pairDate?: string'),
+  'export interface MayhemChunk extends CommonObservations {',
+  'export interface MayhemChunk extends CommonObservations {\n  recentPairCount?: number\n  recentPairSingles?: Observation[]'))
+const loader='src/main/data/mayhemPack.ts'
+write(loader,once(read(loader),'      resgDate: header.resgDate','      pairDate: header.pairDate,\n      resgDate: header.resgDate'))
+const schema='src/main/data/mayhemSchema.ts'
+write(schema,once(read(schema),'    combos(value.pairs, 2) &&',`    combos(value.pairs, 2) &&
+    ((value.recentPairCount === undefined && value.recentPairSingles === undefined) ||
+      (typeof value.recentPairCount === 'number' && Number.isSafeInteger(value.recentPairCount) &&
+       value.recentPairCount>=0 && Array.isArray(value.pairs) &&
+       value.recentPairCount<=value.pairs.length && singles(value.recentPairSingles))) &&`))
+
 // The renderer, layout, preload and its entire window API must stay intact.
 assert.equal(git('status','--porcelain','--','src/renderer','src/preload','src/main/window'),'')
 assert.ok(existsSync(join(plus,'resources/native/hexbuddy-ocr.exe')))

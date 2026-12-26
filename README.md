@@ -14,6 +14,10 @@ Windows x64 使用标准 GitHub Actions 托管机。完整命令见 [Windows 工
 
 `tools/pack.py` 和 Rust 的 `pack`、`engine` 模块供离线分析使用。桌面应用沿用 Plus 的 .hbm 扩展包与校验流程，不会把分析用 .rime 包当作 .hbm 导入。
 
+## 本地数据
+
+沿用 Plus 的扩展导入入口，接受原版 16.24 扩展以及本次核验的双卡刷新包。新包使用 12 月 25 日 ARAMKit 双卡榜与同批单卡基线，榜外旧组合保留 12 月 20 日基线。12 月 24 日的三卡、12 月 22 日的 ResG 和 12 月 20 日的出装页各自保留原日期。样本互有重叠，展示时不相加。需要本地重建时，`python tools/refresh_pairs.py --help` 列出所需的原包、固定版 Plus 源码和本地缓存。完整统计文件不随仓库发布。
+
 ## 学习与致谢
 
 - [HexParty](https://github.com/YarronE/HexParty) 的阵容分析，[HexKit](https://github.com/kupakupar/HexKit) 的装备与强化决策。

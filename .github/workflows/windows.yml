@@ -87,6 +87,14 @@ jobs:
           if ($LASTEXITCODE) { throw 'native tests' }
           Copy-Item -Recurse .qa/native-win32-x64 ../dist/rust
           git diff --exit-code HEAD -- src/renderer src/preload src/main/window
+      - name: Inspect the same UI with HTTPS game images enabled
+        working-directory: .plus-build
+        env:
+          RD_IMAGE_CHECK: '1'
+        run: |
+          pnpm test:native
+          if ($LASTEXITCODE) { throw 'visual window tests' }
+          Copy-Item -Recurse .qa/native-win32-x64 ../dist/images
       - name: Package independent Windows portable preview
         working-directory: .plus-build
         run: |
@@ -94,7 +102,9 @@ jobs:
           if ($LASTEXITCODE) { throw 'packaging' }
           if (!(Test-Path release/win-unpacked/resources/native/rimedraft.dll)) { throw 'Missing Rust core' }
           Copy-Item release/RimeDraft-Portable-*.exe ../dist/
-          Get-FileHash ../dist/*.exe
+          $hash = Get-FileHash ../dist/*.exe
+          Write-Output "Windows portable SHA256 $($hash.Hash)"
+          $hash.Hash | Set-Content -Encoding ascii ../dist/portable.sha256
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: always()
         with:
@@ -102,9 +112,11 @@ jobs:
           path: |
             dist/plus/
             dist/rust/
+            dist/images/
             .plus-build/.qa/native-win32-x64/*.json
             .plus-build/.qa/native-win32-x64/*.png
             target/release/rimedraft.dll
+            dist/portable.sha256
           include-hidden-files: true
           retention-days: 5
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9

@@ -1,3 +1,17 @@
+  async function settleImages(view: BrowserWindow) {
+    if (process.env.RD_IMAGE_CHECK==='1') {
+      const images = await evaluate<{loaded:number;total:number}>(view,`(async()=>{
+        const list=Array.from(document.images).filter(i=>{
+          const b=i.getBoundingClientRect()
+          return b.right>0&&b.bottom>0&&b.top<innerHeight&&b.left<innerWidth
+        })
+        await Promise.race([Promise.allSettled(list.map(i=>i.decode())),new Promise(done=>setTimeout(done,6500))])
+        return {loaded:list.filter(i=>i.naturalWidth>0).length,total:list.length}
+      })()`)
+      console.log('Visible images',JSON.stringify(images))
+    }
+    await new Promise(done=>setTimeout(done,460))
+  }
   await check('real guide, switching champions, reverse lookup and process totals', async () => {
     const started=performance.now()
     main.setContentSize(1440,900)
@@ -16,11 +30,11 @@
       return next
     }
     const switched=await change()
-    await new Promise(done=>setTimeout(done,450))
+    await settleImages(main)
     await writeFile(join(reportDir,'overview.png'),(await main.webContents.capturePage()).toPNG())
     await evaluate(main,`[...document.querySelectorAll('.hb-guide-tabs [role=tab]')].find(b=>/强化排名|海克斯强化/.test(b.innerText)).click()`)
     await waitFor(main,`['棱彩阶强化','黄金阶强化','白银阶强化'].every(t => document.querySelector('.hb-guide section[aria-label="'+t+'"]')?.clientWidth>0)`)
-    await new Promise(done=>setTimeout(done,450))
+    await settleImages(main)
     await writeFile(join(reportDir,'guide.png'),(await main.webContents.capturePage()).toPNG())
     const ids = await evaluate<string[]>(main,'window.hexbuddy.getBootstrap().then(d=>Object.keys(d.heroes))')
     const times = await evaluate<number[]>(main,`(async()=>{
