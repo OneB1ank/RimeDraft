@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="512" height="512">
+  <title>霜策 RimeDraft</title>
+  <defs>
+    <linearGradient id="base" x1="0.25" y1="0" x2="0.72" y2="1">
+      <stop stop-color="#142b40"/>
+      <stop offset="1" stop-color="#07111e"/>
+    </linearGradient>
+    <linearGradient id="ice" x1=".2" y1="0" x2=".75" y2=".95">
+      <stop stop-color="#edfffb"/>
+      <stop offset=".53" stop-color="#85f0e4"/>
+      <stop offset="1" stop-color="#35c6ce"/>
+    </linearGradient>
+    <linearGradient id="facet" x1=".8" y1="0" x2=".3" y2="1">
+      <stop stop-color="#42c9d5"/>
+      <stop offset="1" stop-color="#178bb3"/>
+    </linearGradient>
+  </defs>
+  <rect x="1" y="1" width="62" height="62" rx="15" fill="url(#base)" stroke="#385364" stroke-width="1.5"/>
+  <path d="M13 19 25 10h16l11 11v5L37 37H25l-1-2 16-12-4-4H24v25L13 53Z" fill="url(#ice)"/>
+  <path d="m13 26 11-7v25L13 53Z" fill="url(#facet)"/>
+  <path d="m13 19 12-9h16l-5 9H24L13 26Z" fill="#d7fff7"/>
+  <path d="m25 40 13-1 14 14H37Z" fill="#edc37c"/>
+  <path d="m25 40 13-1 14 14Z" fill="#ffe3a0"/>
+</svg>

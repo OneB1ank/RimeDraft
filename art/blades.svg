@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" fill="none">
+  <defs>
+    <linearGradient id="metal" x2=".8" y2="1">
+      <stop stop-color="#fffaee"/><stop offset=".16" stop-color="#fffccf"/><stop offset=".5" stop-color="#efaf54"/><stop offset=".64" stop-color="#ffe492"/><stop offset="1" stop-color="#c97831"/>
+    </linearGradient>
+    <linearGradient id="blade" x2=".4" y2="1">
+      <stop stop-color="#fffcbd"/><stop offset=".53" stop-color="#fff5cf"/><stop offset="1" stop-color="#eb9f54"/>
+    </linearGradient>
+    <radialGradient id="sun"><stop stop-color="#fff7af"/><stop offset=".5" stop-color="#ffbe45" stop-opacity=".5"/><stop offset="1" stop-color="#ff8f14" stop-opacity="0"/></radialGradient>
+    <g id="sword">
+      <path d="M94 128 87 53l13-43 13 43-7 75Z" fill="url(#blade)" stroke="#fff7ca" stroke-width="1.5"/>
+      <path d="M100 11v115l-8-74 8-13Z" fill="#fffef5"/>
+      <path d="m100 13 12 40-5 66-7 7Z" fill="#a86133"/>
+      <path d="m100 44 12 9-11 62Z" fill="#f3ac4a"/>
+      <path d="m100 31 8 23-8 10-8-10Z" fill="#966134"/>
+      <path d="m100 39 5 15-5 7-5-7Z" fill="#fffdd5"/>
+      <path d="m99 72-4 19 5 21 4-21Z" fill="#c87736"/>
+      <path d="M93 135h14l-2 33 7 11-12 11-12-11 7-11Z" fill="url(#metal)" stroke="#edb56b" stroke-width="1.2"/>
+      <path d="M96 137h8v31h-8z" fill="#67402f"/><path d="m96 147 8-4m-8 10 8-4m-8 10 8-4m-8 10 8-4" stroke="#ffdf9b" stroke-width="2"/>
+      <path d="m100 172 6 7-6 7-6-7Z" fill="#fffac1"/>
+      <path d="M60 108 76 119l15 1 9-13 9 13 15-1 16-11-6 18-22 6-12 13-12-13-22-6Z" fill="url(#metal)" stroke="#fff1c1" stroke-width="1.3"/>
+      <path d="m60 108 16 11 15 1 9 7-30-4Zm80 0-16 11-15 1-9 7 30-4Z" fill="#fff5d4"/>
+      <path d="m100 113 11 13-11 13-11-13Z" fill="#943b1d"/><path d="m100 117 7 9-7 9-7-9Z" fill="#ffb639"/><path d="m100 117 7 9H93Z" fill="#fffddb"/>
+    </g>
+    <path id="spark" d="m0-18 3 15 11 3-11 3-3 15-3-15-11-3 11-3Z"/>
+  </defs>
+  <circle cx="100" cy="100" r="84" fill="url(#sun)" opacity=".56"/>
+  <use href="#sword" transform="rotate(-42 100 100)"/>
+  <use href="#sword" transform="rotate(42 100 100)"/>
+  <path d="m100 22 5 21 12 6-12 6-5 22-5-22-12-6 12-6Z" fill="url(#metal)"/>
+  <use href="#spark" transform="translate(100 49) scale(.6)" fill="white"/>
+  <path d="M32 113Q8 66 78 37 30 51 21 84l-6-10 1 26Zm136 0q24-47-46-76 48 14 57 47l6-10-1 26Z" fill="url(#metal)"/>
+  <use href="#spark" transform="translate(146 84) scale(.8)" fill="#fffdea"/>
+  <use href="#spark" transform="translate(52 70) scale(.5)" fill="#fffdea"/>
+  <use href="#spark" transform="translate(100 153) scale(.7)" fill="#ffdf9f"/>
+</svg>
