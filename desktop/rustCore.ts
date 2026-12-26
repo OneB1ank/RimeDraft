@@ -1,0 +1,102 @@
+import { createRequire } from 'node:module'
+import { join, resolve } from 'node:path'
+import type { ComboObservation, MayhemObservations, Observation } from '@shared/mayhem'
+import type { SeedBundle, SituationalAugmentEval } from '@shared/types'
+
+type Sample = NonNullable<SituationalAugmentEval['comboSample']>
+type Candidate = { row: ComboObservation; source: Sample['source']; prior: number; key: string }
+type Kernel = {
+  guides: (buffer: Float64Array, length: number, base: number) => number
+  joint: (input: Float64Array, length: number, output: Float64Array) => number
+}
+let core: Kernel | undefined
+
+// Load from the packaged resources or the build checkout, never a PATH search.
+// Both arrays in the native API are synchronous and owned by this JS call.
+function kernel(): Kernel {
+  if (core) return core
+  const nodeRequire = createRequire(import.meta.url)
+  const { app } = nodeRequire('electron') as typeof import('electron')
+  const file = app?.isPackaged
+    ? join(process.resourcesPath, 'native', 'rimedraft.dll')
+    : resolve('resources', 'native', 'rimedraft.dll')
+  const library = nodeRequire('koffi').load(file)
+  if (library.func('uint32_t rd_abi(void)')() !== 1) throw Error('RimeDraft ABI mismatch')
+  core = {
+    guides: library.func('int32_t rd_guides(_Inout_ double *data, uint32_t count, double base)'),
+    joint: library.func('int32_t rd_joint(const double *data, uint32_t count, _Out_ double *output)')
+  }
+  return core
+}
+
+export function guideScores(bundle: SeedBundle, heroId: string, base: number) {
+  const rows = bundle.heroAugments[heroId] ?? []
+  const buffer = new Float64Array(rows.length * 7)
+  if (!rows.length) return buffer
+  for (let i = 0; i < rows.length; ++i) {
+    const [id, games, wins] = rows[i]
+    const provisional = bundle.provisionalAugments?.[id]
+    const offset = 7 * i
+    buffer[offset] = wins
+    buffer[offset + 1] = games
+    buffer[offset + 2] = provisional?.wins ?? 0
+    buffer[offset + 3] = provisional?.games ?? 0
+    buffer[offset + 4] = bundle.cnCalibratedWinRates?.[`augment:${heroId}:${id}`] ?? NaN
+  }
+  if (kernel().guides(buffer, rows.length, base)) throw Error('Invalid guide input')
+  return buffer
+}
+
+// Build a sparse index only for cards actually offered. Releasing the active
+// champion also releases its lookup table. No JS object crosses the ABI.
+const indices = new WeakMap<MayhemObservations, Map<string, Candidate[]>>()
+function index(data: MayhemObservations) {
+  const cached = indices.get(data)
+  if (cached) return cached
+  const table = new Map<string, Candidate[]>()
+  function append(rows: ComboObservation[], singles: Observation[], source: Sample['source']) {
+    const byCard = new Map(singles.map(([id, count, rate]) => [id, count >= 300 ? rate : NaN]))
+    for (const row of rows) {
+      const ids = row[0]
+      let prior = 0
+      for (const id of ids) prior = Math.max(prior, byCard.get(id) ?? NaN)
+      const record = { row, prior, source, key: ids.join(',') }
+      for (const id of ids) {
+        const slot = table.get(id)
+        if (slot) slot.push(record)
+        else table.set(id, [record])
+      }
+    }
+  }
+  append(data.pairs, data.overall, 'ARAMKit')
+  if (data.resg) append(data.resg.pairs, data.resg.singles, 'ResG')
+  append(data.trios, data.trioSingles, 'ARAMGG')
+  indices.set(data,table)
+  return table
+}
+export function jointScores(data: MayhemObservations, id: string, partners: readonly { id:string }[]) {
+  const pool = index(data).get(id)
+  if (!pool) return
+  const rows = pool.filter(({row:[ids]}) =>
+    ids.length <= partners.length+1 && ids.every(k => k === id || partners.some(p => p.id === k)))
+  if (!rows.length) return
+  rows.sort((a,b) => a.key < b.key ? -1 : a.key > b.key ? 1 : 0)
+  const values = new Float64Array(5 * rows.length)
+  for(let i=0;i<rows.length;i++){
+    const {row:[ids,games,rate],prior}=rows[i]
+    const off=i*5
+    values[off]=ids.length
+    values[off+1]=games
+    values[off+2]=rate
+    values[off+3]=prior
+    values[off+4]=i
+  }
+  const result = new Float64Array(5)
+  if(kernel().joint(values, rows.length, result)) throw Error('Invalid combo input')
+  function sample(i:number):Sample {
+    const {row:[ids,games,winRate],source}=rows[i]
+    return {ids,games,winRate,source,partial:ids.length<partners.length+1}
+  }
+  const secondary = result[1] < 0 ? undefined : sample(result[1])
+  return {sample:sample(result[0]),secondary,points:result[2],calibrated:!!result[3],highlight:!!result[4]}
+}

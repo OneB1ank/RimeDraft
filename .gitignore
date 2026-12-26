@@ -1,8 +1,10 @@
 /target
 /dist
+/.plus-build
 *.rime
 *.hbm
 *.exe
+*.dll
 *.json.gz
 seed-bundle.json
 __pycache__/

@@ -14,6 +14,8 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 55
     env:
+      NPM_CONFIG_REGISTRY: https://registry.npmjs.org/
+      CSC_IDENTITY_AUTO_DISCOVERY: 'false'
       CARGO_INCREMENTAL: '0'
       CARGO_TERM_COLOR: always
     steps:
@@ -28,6 +30,18 @@ jobs:
           shared-key: rimedraft-msvc
           cache-on-failure: true
           save-if: ${{ github.ref == 'refs/heads/main' }}
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: OneB1ank/hex-aram-assistant-plus
+          ref: 9af16b7d9f493c4e0dd6eb2e2c7494ef42c6ae45
+          path: .plus-build
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: 24
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115
+        with:
+          version: 11.15.1
       - run: cargo fmt --all -- --check
       - name: Build local test fixture
         run: |
@@ -38,23 +52,64 @@ jobs:
         env:
           TEST_PACK: dist/demo.rime
       - run: cargo build --locked --release
-      - name: Exercise the Windows executable
-        env:
-          SLINT_BACKEND: winit-software
+      - name: Install the exact Plus UI and build the existing OCR helper
+        working-directory: .plus-build
         run: |
-          Copy-Item target/release/rimedraft.exe dist/RimeDraft.exe
-          Copy-Item LICENSE,NOTICE.md,README.md,tools/pack.py dist
-          foreach ($mode in '--audit','--verify-ui') {
-            $process = Start-Process -FilePath dist/RimeDraft.exe -ArgumentList @($mode,'.') -Wait -PassThru -RedirectStandardError "check-$mode.log"
-            Get-Content "check-$mode.log"
-            if ($process.ExitCode -ne 0) { throw "Smoke test failed: $mode" }
-          }
-          Get-Content audit.json
-          if ((Get-ChildItem *.rgba).Count -ne 4) { throw "Missing UI captures" }
-          Get-FileHash dist/RimeDraft.exe -Algorithm SHA256
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+          pnpm install --frozen-lockfile
+          if ($LASTEXITCODE) { throw 'pnpm install' }
+          node scripts/build-winrt-ocr-helper.mjs --require
+          if ($LASTEXITCODE) { throw 'OCR build' }
+          node scripts/packaged-ocr-helper.mjs resources
+      - name: Capture the unmodified Plus UI and performance baseline
+        working-directory: .plus-build
+        run: |
+          node ../desktop/prepare.mjs baseline
+          if ($LASTEXITCODE) { throw 'baseline preparation' }
+          pnpm build
+          if ($LASTEXITCODE) { throw 'build' }
+          pnpm test:native
+          if ($LASTEXITCODE) { throw 'baseline' }
+          Copy-Item -Recurse .qa/native-win32-x64 ../dist/plus
+      - name: Connect the Rust engine to the pinned UI
+        run: node desktop/prepare.mjs rust
+      - name: Compare Plus and Rust on all champions and combination scenarios
+        working-directory: .plus-build
+        run: |
+          pnpm typecheck
+          if ($LASTEXITCODE) { throw 'typecheck' }
+          pnpm exec vitest run src/main/data/rimeParity.test.ts
+      - name: Build and exercise original renderer, shortcuts, OCR and transparent HUD
+        working-directory: .plus-build
+        run: |
+          pnpm build
+          if ($LASTEXITCODE) { throw 'build' }
+          pnpm test:native
+          if ($LASTEXITCODE) { throw 'native tests' }
+          Copy-Item -Recurse .qa/native-win32-x64 ../dist/rust
+          git diff --exit-code HEAD -- src/renderer src/preload src/main/window
+      - name: Package independent Windows portable preview
+        working-directory: .plus-build
+        run: |
+          pnpm exec electron-builder --win portable --x64 --publish never
+          if ($LASTEXITCODE) { throw 'packaging' }
+          if (!(Test-Path release/win-unpacked/resources/native/rimedraft.dll)) { throw 'Missing Rust core' }
+          Copy-Item release/RimeDraft-Portable-*.exe ../dist/
+          Get-FileHash ../dist/*.exe
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: QA
+          path: |
+            dist/plus/
+            dist/rust/
+            .plus-build/.qa/native-win32-x64/*.json
+            .plus-build/.qa/native-win32-x64/*.png
+            target/release/rimedraft.dll
+          include-hidden-files: true
+          retention-days: 5
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: RimeDraft-windows-x64
-          path: dist/
+          path: dist/RimeDraft-Portable-*.exe
           if-no-files-found: error
           retention-days: 5

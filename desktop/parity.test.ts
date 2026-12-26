@@ -1,0 +1,42 @@
+import { expect, it } from 'vitest'
+import { readFileSync } from 'node:fs'
+import { buildHeroDetailGuide as guide } from './synergyEngine'
+import { buildHeroDetailGuide as original } from './synergyEngine.original'
+import { jointObservation as joint } from '../ai/mayhemEvidence'
+import { jointObservation as reference } from '../ai/mayhemEvidence.original'
+import type { SeedBundle } from '@shared/types'
+import type { MayhemObservations } from '@shared/mayhem'
+
+it('every Plus hero guide still has identical ranking, items and labels',()=>{
+  const base: SeedBundle=JSON.parse(readFileSync('resources/seed-data/seed-bundle.json','utf8'))
+  const ids=Object.keys(base.heroes)
+  expect(ids).toHaveLength(173)
+  for(const id of ids) expect(guide(base,id)).toEqual(original(base,id))
+  const some=ids[0]
+  const card=base.heroAugments[some][0][0]
+  const alternate = {...base,cnCalibratedWinRates:{['augment:'+some+':'+card]:0.607}}
+  expect(guide(alternate,some)).toEqual(original(alternate,some))
+},30000)
+
+it('double and triple choices preserve Plus evidence, labels and conflict handling',()=>{
+  let calls = 0
+  for (const n of [151,405,500,2000,50000]) for (const g of [300,500,8000]) {
+    for (const baseline of [0,299,300,800]) for (const rate of [0.3,0.58,0.77]) {
+      const singles=['1','2','3','4'].map(k=>[k,baseline,0.52])
+      const data = {heroId:'22',source:{patch:'16.24',mode:'normal'},
+        overall:singles,trioSingles:[['1',600,0.55],['2',330,0.52],['3',500,0.5]],
+        pairs:[[['1','2'],g,0.6],[['1','3'],g,rate]],
+        resg:{pairs:[[['1','4'],g,0.56]],singles},
+        trios:[[['1','2','3'],n,rate]]} as unknown as MayhemObservations
+      const bundle={mayhem:data,meta:{patch:'16.24',mode:'normal'},augments:{
+        1:{name:'候选'},2:{name:'甲'},3:{name:'乙'},4:{name:'丙'}
+      }} as unknown as SeedBundle
+      for(const keys of [[],['2'],['2','3'],['3','2'],['2','3','4'],['4','3'],['5']]){
+        const partners=keys.map(id=>({id}))
+        expect(joint(bundle,'22','1',partners)).toEqual(reference(bundle,'22','1',partners))
+        calls++
+      }
+    }
+  }
+  expect(calls).toBe(1260)
+})

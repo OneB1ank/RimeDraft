@@ -338,12 +338,14 @@ pub fn tactics(b: &Book, g: &Group, me: u32, allies: &[u32], enemies: &[u32]) ->
             return;
         }
         let names = targets.join("、");
-        let id = b
+        let Some(id) = b
             .items
             .iter()
             .find(|(_, i)| i.name == name)
             .map(|(id, _)| *id)
-            .unwrap_or(0);
+        else {
+            return;
+        };
         let row = group(g, "item").iter().find(|r| r.1[0] == id);
         plans.push(Line {
             id,
