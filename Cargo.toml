@@ -1,0 +1,23 @@
+[package]
+name = "rimedraft"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.95"
+description = "Offline ARAM Mayhem companion for Windows"
+license = "GPL-3.0-only"
+repository = "https://github.com/OneB1ank/RimeDraft"
+publish = false
+
+[dependencies]
+flate2 = { version = "1.1", default-features = false, features = ["rust_backend"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+slint = { version = "=1.19.1", default-features = false, features = ["std", "backend-winit", "renderer-femtovg", "renderer-software", "compat-1-18", "accessibility"] }
+
+[build-dependencies]
+slint-build = "=1.19.1"
+
+[profile.release]
+strip = "symbols"
+opt-level = 2
+debug = 0

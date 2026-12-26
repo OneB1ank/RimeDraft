@@ -1,0 +1,9 @@
+/target
+/dist
+*.rime
+*.hbm
+*.exe
+*.json.gz
+seed-bundle.json
+__pycache__/
+.env
