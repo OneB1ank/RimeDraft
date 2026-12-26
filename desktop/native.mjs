@@ -52,7 +52,8 @@ export function native({read,write,once,asset}) {
             b.left>=0 && b.right<=innerWidth})
       })()\`)
       const view=JSON.parse(preview)
-      assert.ok(view.visible && Math.abs(view.dx)<1 && Math.abs(view.dw)<1 && view.text.includes('+17.4点'),preview)
+      assert.ok(view.visible && Math.abs(view.dx)<1 && Math.abs(view.dw)<1 && view.text.includes('61.4%') && view.text.includes('场') &&
+        !/较英雄|领先|娱乐|高分|三卡/.test(view.text),preview)
       await writeFile(join(reportDir,'preview-hud.png'),(await main.webContents.capturePage()).toPNG())`)
   s="import {dictionaryLoaded,toPinyinIndex} from '../../src/shared/pinyin'\n"+s
   s=once(s,"    await profile('overview')",`    results.dictionaryAtOverview=dictionaryLoaded()

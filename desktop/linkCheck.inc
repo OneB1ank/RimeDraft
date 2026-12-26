@@ -3,6 +3,17 @@
   const baseAshe=syncService.getBundle()
   const normalGetHero=syncService.getHeroBundle
   const withAshe:typeof normalGetHero=async function(this:typeof syncService,id:string): Promise<typeof baseAshe> {
+    if(id==='236') return {...baseAshe,mayhem:{
+      heroId:id,source:{patch:baseAshe.meta.patch,mode:baseAshe.meta.mode,seq:baseAshe.meta.seq,
+        pairDate:'2026-12-25',kitDate:'2026-12-20',kitMatches:49582740,trioDate:'2026-12-24',trioVersion:'16.24.5'},
+      overall:[['3123',1379906,.5761],['1092',1213038,.5806],['3018',775163,.5709]],
+      recentPairSingles:[['3123',1829053,.5758],['1092',1608503,.5802],['3018',1026429,.5708]],
+      recentPairCount:3,pairs:[[['1092','3123'],376810,.632],[['3018','3123'],242341,.6567],[['1092','3018'],209661,.6666]],
+      trioSingles:[['3123',75940,.5851],['1092',69335,.5881],['3018',41834,.5744]],
+      trios:[[['1092','3018','3123'],1462,.7469]],
+      stages:{1:[],2:[],3:[],4:[]},skills:[],bands:[],combat:[6951022,43943,3785,2330,50,0,.4],
+      general:{routes:[],slots:[[],[],[],[],[],[]]},builds:{}
+    }}
     if(id!=='22') return normalGetHero.call(this,id)
     const base=baseAshe
     return {...base,mayhem:{

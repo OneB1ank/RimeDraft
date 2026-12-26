@@ -14,7 +14,7 @@ export function routes({read,write,once,between,asset}) {
     ['export interface TacticalAdvice {',`export interface TacticalAdvice {
   formation?: import('./formations').Formation`],
     ['export interface SituationalAugmentEval {',`export interface SituationalAugmentEval {
-  formation?: { text:string; detail:string; games?:number }`])
+  formation?: { text:string; detail:string; games?:number; cards?:string[] }`])
   edit('src/shared/hudAdviceProjection.ts',['          purchases: advice.purchaseOptions,',
     '          purchases: advice.purchaseOptions,\n          formation: advice.formation,'])
   edit('src/main/ai/playstyleEngine.ts',
@@ -70,20 +70,6 @@ export function routes({read,write,once,between,asset}) {
     ['    purchaseOptions,\n    recommendedShoe,','    formation,\n    purchaseOptions,\n    recommendedShoe,'],
     ['        purchaseOptions: undefined,','        formation: undefined,\n        purchaseOptions: undefined,'],
     ['    purchaseOptions,\n    enemyPurchaseNote:', '    formation,\n    purchaseOptions,\n    enemyPurchaseNote:'])
-  edit(hud+'SpatialCardBadge.tsx',
-    ['  const sampleBadge = formatSampleTag(statistics)',`  const formation = !ev.hasConflict && !ev.excluded && !isTrap && !ev.referenceOnly && !spent &&
-    ev.rerollAction!=='reroll' && !ev.actionDirective?.includes('选后补') ? ev.formation : undefined
-  const sampleBadge = formatSampleTag(statistics)`],
-    ['      {detailed && (sample || ev.situationReasons[0] || ev.routePreview) && (',`      {formation && (detailed || (isBest && !!formation.games)) && (
-        <div data-hud-role="formation" title={formation.detail}
-          className="flex min-w-0 items-center justify-between gap-1 text-[11px] leading-4 text-sky-200">
-          <span className="min-w-0 truncate">{formation.text}</span>
-          {formation.games && <span className="shrink-0 tabular-nums">{measuredGames(formation.games)}</span>}
-        </div>
-      )}
-      {detailed && (sample || ev.situationReasons[0] || ev.routePreview) && (`],
-    ['{ev.routePreview && !ev.actionDirective', '{!formation && ev.routePreview && !ev.actionDirective'],
-    ['{ev.routePreview && !ev.hasConflict && (','{!formation && ev.routePreview && !ev.hasConflict && ('])
   edit(hud+'HudFountainRoadmap.tsx',
     ['      {reference && <PurchaseReference choice={reference} items={items} />}',`      {advice.formation && (
         <div data-hud-role="equipment-formation" title={advice.formation.detail}

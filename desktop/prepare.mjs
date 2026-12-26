@@ -138,6 +138,7 @@ function finish() {
     "src/renderer/src/features/hud/components/HudSpatialBadgesLayer.tsx",
     "src/renderer/src/features/hud/components/HudTopControlBar.tsx",
     "src/renderer/src/features/hud/components/SpatialCardBadge.tsx",
+    "src/renderer/src/features/hud/components/RerollCounter.tsx",
     "src/renderer/src/features/settings/components/HudAppearancePreview.tsx",
     "src/renderer/src/features/settings/hooks/useDiagnosticReports.ts",
     "src/renderer/src/features/settings/sections/AboutDiagnosticsSection.tsx",

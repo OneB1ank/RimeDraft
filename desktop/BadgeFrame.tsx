@@ -39,8 +39,8 @@ type Props = {
   children: React.ReactNode
 }
 
-// Shared grid tracks align the heading, main text and evidence footer.
-// Keep their centers independent of zoom and never poll the DOM.
+// Only the edge next to the game card is shared. Short badges keep their own
+// height. Measure the tallest one to keep the type scale safe without polling.
 export function BadgeFrame({boxes, bottom, viewportW, viewportH, userScale, children}: Props) {
   const ref = useRef<HTMLDivElement>(null)
   const anchor = bottom ? boxes[0].badgeBottomModeTopY : boxes[0].badgeTopModeBottomY
@@ -112,7 +112,8 @@ export function BadgeFrame({boxes, bottom, viewportW, viewportH, userScale, chil
     }
   }, [anchor, zoom, width, target, rightEdge, bottom, viewportH, viewportW])
   return <div ref={ref} data-rd-badge-row="" style={{
-    display: 'grid', gridTemplateColumns: 'minmax(0,1fr)', gridTemplateRows: 'auto auto auto',
+    display: 'grid', gridTemplateColumns: 'minmax(0,1fr)', gridTemplateRows: 'auto',
+    alignItems: bottom ? 'start' : 'end',
     position: 'absolute', top: anchor, left: 0, right: 0,
     transform: bottom ? undefined : 'translateY(-100%)',
     '--rd-width': width + 'px'

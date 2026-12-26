@@ -88,7 +88,7 @@ export function previewFormation(bundle: SeedBundle,state: GameLiveState,heroId:
       state.myHeroId !== heroId || !state.pickedAugmentIds.includes(candidate)) return
   const eligible = canBuy ?? createItemEligibility(bundle,state)
   const observed=formationPlan(bundle,state,heroId,style,eligible,candidate)
-  if (observed) return { text: observed.label, detail: observed.detail, games: observed.games }
+  if (observed) return { text: observed.label, detail: observed.detail, games: observed.games, cards: observed.cards }
   const pending: string[]=[]
   for (const id of routeIds) {
     if (pending.length===2) break

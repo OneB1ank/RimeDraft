@@ -6,11 +6,11 @@
       hud.webContents.send('prefs:updated',runtime.currentPrefs)
     }
     syncService.getHeroBundle=withAshe
-    const offer=(held:string[],choices:string[])=>{
+    const offer=(held:string[],choices:string[],hero='22')=>{
       const milestone=held.length===1?7:11
       runtime.gameState={
-        ...createSimulatorScene('level-7-pick',baseAshe),myHeroId:'22',currentLevel:milestone,
-        allyHeroIds:['22'],enemyHeroIds:[],enemyPlayers:[],currentItemIds:[],
+        ...createSimulatorScene('level-7-pick',baseAshe),myHeroId:hero,currentLevel:milestone,
+        allyHeroIds:[hero],enemyHeroIds:[],enemyPlayers:[],currentItemIds:[],
         pickedAugmentIds:held,candidateAugmentIds:choices,cardSlots:makeDefaultCardSlots(choices),
         augmentSelection:{phase:'offered',offerId:'test-'+milestone,candidateIds:choices,
           milestone,rerolls:{observed:0,remaining:0}}}
@@ -34,7 +34,7 @@
       // Capture only built-in simulated fixtures, never an actual screen.
       // Keep the exact BGRA band and Electron-resized strip for offline WinRT
       // replay on a separate Windows host with the Chinese language pack.
-      if ((cards && !['hud-bottom','hud-four','hud-four-detail','hud-two','hud-wide','hud-regular','hud-small-scale','hud-zoom-125','hud-zoom-150','hud-four-narrow','hud-laptop','hud-hd'].includes(file)) || file==='hud-formation' || file==='hud-finish') {
+      if ((cards && !['hud-trio','hud-single','hud-bottom','hud-four','hud-four-detail','hud-two','hud-wide','hud-regular','hud-small-scale','hud-zoom-125','hud-zoom-150','hud-four-narrow','hud-laptop','hud-hd'].includes(file)) || file==='hud-formation' || file==='hud-finish') {
         const {width:w,height:h}=screenshot.getSize()
         const crop=computeOcrCardBandCropRect(w,h)
         const title=computeOcrTitleStripCropRect(w,h)
@@ -63,24 +63,34 @@
           const fits=title && head && title.top>=head.top-1 && title.bottom<=head.bottom+1 &&
             title.left>=boxes[i].left && title.right<=boxes[i].right &&
             (!ratePos || title.right<ratePos.left)
-          const tracks=getComputedStyle(el.querySelector('[data-hud-density]')).display==='grid'
-          const gap=card ? Math.max(card.top-boxes[i].bottom, boxes[i].top-card.bottom) : -1
-          return {fits,tracks,titleLeft:title?.left-boxes[i].left,rateRight:boxes[i].right-ratePos?.right,
-            sampleLeft:count?.getBoundingClientRect().left-boxes[i].left,
-            x:card ? boxes[i].left+boxes[i].width/2-card.left-card.width/2 : null,
-            w:card?.width, gap, y:ratePos?.top,
-            detail:el.querySelector('[data-hud-role="card-detail"]')?.getBoundingClientRect().top,
-            context:el.querySelector('[data-hud-role="single-context"]')?.getBoundingClientRect().top, px:ratePos?.height,
-            value:rate?.innerText,count:count?.innerText,heading:el.querySelector('[data-rd-heading]')?.getBoundingClientRect().top}
+          const body=el.querySelector('[data-hud-density]')
+          const children=Array.from(body.children, child=>child.getBoundingClientRect())
+          const box=boxes[i], below=card && box.top>=card.bottom
+          const gap=card ? (below ? box.top-card.bottom : card.top-box.bottom) : -1
+          const scale=box.height/body.offsetHeight
+          const headSpace=(children[0].top-box.top)/scale
+          const tailSpace=(box.bottom-children.at(-1).bottom)/scale
+          const inside=Math.max(0,...children.slice(1).map((c,j)=>(c.top-children[j].bottom)/scale))
+          const compact=headSpace<=10 && tailSpace<=10 && inside<=5 &&
+            children.every((c,j)=>c.height>0 && (!j || c.top>=children[j-1].bottom-1))
+          return {fits,compact,headSpace,tailSpace,inside,below,
+            titleLeft:title?.left-box.left,rateRight:box.right-ratePos?.right,
+            x:card ? box.left+box.width/2-card.left-card.width/2 : null,
+            w:card?.width,gap,px:ratePos?.height,value:rate?.innerText,count:count?.innerText,
+            joint:el.querySelector('[data-hud-role=observed-sample]')?.innerText,
+            repeated:el.querySelectorAll('[data-hud-role=single-win-rate]').length!==1 ||
+              el.querySelectorAll('[data-hud-role=observed-sample]').length>1 ||
+              /单卡基础|较英雄|英雄胜率|排序|领先|落后|高分|娱乐|小样本|避坑 ·|过渡备选|路线 ·|若选|平滑|推演/.test(el.innerText)}
         })
-        const aligned=anchors.every((a,i)=>a.fits && a.tracks && a.x!=null && Math.abs(a.x)<1 && Math.abs(boxes[i].width-a.w)<1 && a.gap>=0 &&
-          Math.abs(a.y-anchors[0].y)<1 && Math.abs(a.heading-anchors[0].heading)<1 &&
-          Math.abs(a.context-anchors[0].context)<1 &&
+        // A common baseline on the side facing the cards, no shared height.
+        // The lower placement also clears the reroll controls on each card.
+        const aligned=anchors.every((a,i)=>a.fits && a.compact && !a.repeated &&
+          a.x!=null && Math.abs(a.x)<1 && Math.abs(boxes[i].width-a.w)<1 &&
+          a.gap>=0 && Math.abs(a.gap-innerHeight*(a.below ? .094 : .010))<1.6 &&
+          Math.abs(a.gap-anchors[0].gap)<1 && a.below===anchors[0].below &&
           Math.abs(a.titleLeft-anchors[0].titleLeft)<1 && Math.abs(a.rateRight-anchors[0].rateRight)<1 &&
-          Math.abs(a.sampleLeft-anchors[0].sampleLeft)<1 &&
-          (a.detail==null || Math.abs(a.detail-anchors.find(r=>r.detail!=null).detail)<1) &&
           a.px>0 && a.value?.endsWith('%') && a.count?.includes('场') &&
-          ['top','bottom','width'].every(key=>Math.abs(boxes[i][key]-boxes[0][key])<1))
+          ['width',a.below?'top':'bottom'].every(key=>Math.abs(boxes[i][key]-boxes[0][key])<1))
         const bad=boxes.some((b,i)=>b.left < -1 || b.top < -1 || b.right > innerWidth+1 ||
           b.bottom > innerHeight+1 || (i && boxes[i-1].right>b.left+1))
         const panel=document.querySelector('[data-hud-role=shopping-panel]')
@@ -96,7 +106,7 @@
           dock.firstElementChild.scrollWidth>dock.firstElementChild.clientWidth+1 ||
           boxes.some(b=>b.bottom>area.top+1))
         const critical = Array.from(document.querySelectorAll(
-          '[data-rd-sim-title],[data-hud-card-slot] :is([data-rd-heading],[data-rd-state],[data-rd-rate],[data-rd-name],[data-hud-role=single-context],[data-rd-split],[data-rd-kit],[data-hud-role=observed-sample],[data-hud-role=secondary-sample]),[data-hud-role=equipment-formation],[data-hud-role=buy-now]'))
+          '[data-rd-sim-title],[data-hud-card-slot] :is([data-rd-heading],[data-rd-state],[data-rd-rate],[data-rd-name],[data-hud-role=single-context],[data-rd-kit],[data-hud-role=formation],[data-hud-role=observed-sample],[data-hud-role=card-feature]),[data-hud-role=equipment-formation],[data-hud-role=buy-now]'))
         const clipped=critical.filter(n=>n.scrollWidth>n.clientWidth+1 || [...n.children].some(c=>c.clientWidth && c.scrollWidth>c.clientWidth+1)).map(n=>n.innerText)
         const pics=[...document.images].filter(i=>i.getBoundingClientRect().width>0)
         const broken=pics.filter(i=>i.complete && !i.naturalWidth).length
@@ -119,8 +129,13 @@
         }
         const count=file==='hud-two'?2:file.startsWith('hud-four')?4:3
         assert.ok(info.boxes.length===count && !info.bad && info.aligned,geometry)
-        if(file.includes('third') || file==='hud-bottom')
+        assert.equal(info.anchors[0].below,file==='hud-bottom',geometry)
+        if(file.includes('third') || file==='hud-bottom' || file==='hud-regular' || file==='hud-small-scale') {
           assert.deepEqual(info.anchors.map((a:{value:string})=>a.value),['61.4%','39.6%','41.9%'],geometry)
+          assert.ok(info.boxes[0].height>Math.max(info.boxes[1].height,info.boxes[2].height)+7,geometry)
+          assert.match(info.anchors[0].joint,/缩小引擎/)
+          assert.ok(info.anchors.slice(1).every((a:{joint?:string})=>!a.joint),geometry)
+        }
       }
       else assert.ok(info.visible,geometry)
     }
@@ -178,15 +193,20 @@
       }
       sendDensity('detailed')
       offer(['1373','1068'],['2087','1011','1004','1156'])
-      await waitFor(hud,'document.querySelectorAll("[data-hud-card-slot]").length===4 && '+lead+"?.includes('405场')")
+      await waitFor(hud,'document.querySelectorAll("[data-hud-card-slot]").length===4 && '+lead+"?.includes('64.51%')")
       await capture('hud-four-detail',true)
       offer(['1373','1068'],['2087','1011','1004'])
-      await waitFor(hud,'document.querySelectorAll("[data-hud-card-slot]").length===3 && '+lead+"?.includes('大法师') && "+lead+"?.includes('405场')")
+      await waitFor(hud,'document.querySelectorAll("[data-hud-card-slot]").length===3 && '+lead+"?.includes('大法师') && "+lead+"?.includes('64.51%')")
       const third=await evaluate<string>(hud,lead)
-      for(const k of ['首选','61.4%','+17.4点','64.51%','三卡','小样本','77.5%']) assert.ok(third.includes(k),third)
+      for(const k of ['首选','61.4%','889,094场','64.51%','双卡','70,481场']) assert.ok(third.includes(k),third)
       assert.doesNotMatch(third,/冰霜之心|魔宗/)
       for (const name of ['帝国指令','残疫','视界专注','682场']) assert.ok(third.includes(name),third)
-      for (const name of ['主看双卡','高分','+18.8','娱乐','+16.6']) assert.ok(third.includes(name),third)
+      assert.doesNotMatch(third,/三卡|小样本|405场|77[.]5|17[.]4|高分|娱乐|较英雄|第 3 轮|路线|过渡|领先|单卡基础/)
+      for (const term of ['缩小引擎','大法师','单卡','61.4%','64.51%','帝国指令'])
+        assert.equal(third.split(term).length,2,third)
+      const strip=await evaluate<string>(hud,'document.querySelector("[data-hud-role=picked-augments]").parentElement.innerText')
+      assert.doesNotMatch(strip,/优先考虑|大法师|已用完|推荐分|已刷 0/)
+      assert.match(strip,/缩小引擎/)
       await capture('hud-third',true)
       await legacy('hud-third')
       for(const [file,hudScale] of [['hud-regular',1],['hud-small-scale',.8]] as const) {
@@ -239,7 +259,7 @@
           // A 4:3 display leaves too little space for a vertical toolbar.
           await resize(1024,768)
           offer(['1373','1068'],['2087','1011','1004','1156'])
-          await waitFor(hud,'document.querySelectorAll("[data-hud-card-slot]").length===4 && '+lead+"?.includes('405场')")
+          await waitFor(hud,'document.querySelectorAll("[data-hud-card-slot]").length===4 && '+lead+"?.includes('64.51%')")
           await capture('hud-four-narrow',true)
           offer(['1373','1068'],['2087','1011','1004'])
           await waitFor(hud,'document.querySelectorAll("[data-hud-card-slot]").length===3')
@@ -248,6 +268,20 @@
           await resize(presetW,presetH)
         }
       }
+      // A sufficiently supported *exact* candidate can be more informative
+      // than either pair. Change only the hand to catch stale observations.
+      offer(['1092','3018'],['3123','1011','1004'],'236')
+      await waitFor(hud,lead+"?.includes('珠光手镯') && "+lead+"?.includes('74.69%')")
+      const lucian=await evaluate<string>(hud,lead)
+      for(const term of ['选后三卡','1,462场','2,424,285场']) assert.ok(lucian.includes(term),lucian)
+      assert.doesNotMatch(lucian,/双卡|63[.]20|65[.]67|缩小引擎/)
+      await capture('hud-trio',true)
+      offer(['1068'],['3123','1011','1004'],'236')
+      await waitFor(hud,'document.querySelector("[data-hud-role=picked-augments]")?.innerText.includes("循环往复") && !'+lead+"?.includes('74.69%')")
+      const none=await evaluate<string>(hud,lead)
+      assert.match(none,/珠光手镯/)
+      assert.doesNotMatch(none,/双卡|三卡|共现|1,462场|推演|大腕|易损/)
+      await capture('hud-single',true)
       shop([])
       await waitFor(hud,"document.querySelector('[aria-label=展开出装]')")
       await evaluate(hud,"document.querySelector('[aria-label=展开出装]').click()")

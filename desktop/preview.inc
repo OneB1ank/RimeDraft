@@ -19,7 +19,5 @@ export const PREVIEW_CANDIDATE: SituationalAugmentEval = {
     games, wins, observedWinRate: wins / games, smoothedWinRate: rate,
     deltaFromHero: rate - heroRate, lowSample: false
   },
-  comparison: '单卡胜率高于艾希平均水平',
-  situationReasons: ['艾希胜率 44.0% · 单卡为平滑估计'],
-  actionDirective: '路线 · 技能输出与控制'
+  situationReasons: []
 }

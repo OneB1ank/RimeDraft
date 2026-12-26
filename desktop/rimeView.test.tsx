@@ -48,16 +48,19 @@ it('reserves compact space for measured lead choices and suppresses conflicts',(
     augmentId:'2087',rankingScore:66,ruleAdjustment:0,primaryTag:'单卡观测',verdictLabel:'首选',
     verdict:'S',isRecommendedPick:true,hasConflict:false,situationReasons:[],
     statistics:{games:10000,wins:5400,observedWinRate:.54,smoothedWinRate:.54,deltaFromHero:.02,lowSample:false},
-    formation:{text:'双卡共现 · 残疫 + 帝国指令',detail:'共同持有，顺序未知',games:2111}
+    formation:{text:'双卡共现 · 残疫 + 帝国指令',detail:'共同持有，顺序未知',games:2111,cards:['1373','2087']}
   }
   const render=(ev:SituationalAugmentEval,full=false)=>renderToStaticMarkup(
     <SpatialCardBadge ev={ev} meta={seed.augments[ev.augmentId]} opacityMode="glass"
+      pickedIds={['1373']} augments={seed.augments}
       isBest={ev.isRecommendedPick} isTrap={ev.hasConflict} densityMode={full?'detailed':'compact'}/>)
   expect(render(card)).toContain('双卡共现')
   expect(render({...card,hasConflict:true},true)).not.toContain('双卡共现')
   const fallback={...card,formation:{text:'推演 · 残疫',detail:'推演'}}
   expect(render(fallback)).not.toContain('推演')
-  expect(render(fallback,true)).toContain('推演')
+  expect(render(fallback,true)).not.toContain('推演')
+  for (const changes of [{games:499},{cards:['1068','2087']},{cards:['1068','1373']},{cards:undefined}])
+    expect(render({...card,formation:{...card.formation!,...changes}},true)).not.toContain('共现')
 })
 
 it('identifies both pair cohorts and the exact triple without inventing or adding games',()=>{
@@ -143,7 +146,7 @@ it('aligns simulator cards to the resized stage and preserves partial live ancho
   }
 })
 
-it.each(['compact','detailed'] as const)('shows a labeled single rate, delta and count exactly once in %s mode', densityMode=>{
+it.each(['compact','detailed'] as const)('shows the single rate and count exactly once without a repeated verdict in %s mode', densityMode=>{
   const statistics={games:5200,wins:2850,observedWinRate:.548,smoothedWinRate:.544,deltaFromHero:.024,lowSample:false}
   const card:SituationalAugmentEval={
     augmentId:'2087',rankingScore:66,ruleAdjustment:0,primaryTag:'单卡观测',verdictLabel:'首选',
@@ -151,33 +154,81 @@ it.each(['compact','detailed'] as const)('shows a labeled single rate, delta and
   }
   const render=(updates:Partial<SituationalAugmentEval>={})=>renderToStaticMarkup(
     <SpatialCardBadge ev={{...card,...updates}} meta={seed.augments[card.augmentId]} opacityMode="glass"
+      pickedIds={['1373']} augments={seed.augments}
       isBest isTrap={false} densityMode={densityMode}/>)
   const flat=(html:string)=>html.replace(/<[^>]*>/g,'')
   const single=render()
   expect(single).toContain('aria-label="国服单卡平滑胜率 54.4%"')
   expect(flat(single).match(/54\.4%/g)).toHaveLength(1)
-  expect(flat(single)).toContain('5.2k场')
-  expect(flat(single)).toContain('+2.4点')
+  expect(flat(single)).toContain('5,200场')
+  expect(flat(single)).not.toMatch(/较英雄|英雄胜率|[+-]2.4点|推荐分|平滑统计|单卡观测/)
   expect(flat(single)).not.toMatch(/54\.8%|66%/)
   const comboSample={ids:['1373','2087'],games:70481,winRate:.6451,source:'ARAMKit' as const}
   const combo=flat(render({comboSample,comboPartnerName:'缩小引擎'}))
-  for(const t of ['54.4%','双卡','64.51%','7.0万场']) expect(combo).toContain(t)
+  for(const t of ['54.4%','双卡','64.51%','70,481场']) expect(combo).toContain(t)
   expect(combo.match(/54\.4%/g)).toHaveLength(1)
-  if(densityMode==='detailed') expect(combo).toContain('英雄胜率 52.0%')
+  expect(combo).not.toMatch(/英雄胜率|52\.0%|领先|高分|娱乐/)
   const alternate=render({statistics:{...statistics,games:1800,lowSample:true},referenceOnly:true,
     rerollAction:'reroll',isRecommendedPick:false})
-  expect(alternate).toMatch(/data-rd-state=""[^>]*>[\s\S]*?小样本参考[\s\S]*?建议重随[\s\S]*?<\/div>\s*<span data-rd-name=/)
-  expect(alternate).toContain('data-hud-role="single-win-rate"')
-  const low=flat(render({statistics:{...statistics,games:1800,lowSample:true},referenceOnly:true}))
-  expect(low).toContain('1.8k场·低样本')
-  expect(low).toContain('54.4%')
+  expect(flat(alternate)).toContain('重随')
+  expect(flat(alternate)).not.toMatch(/%|首选|参考/)
+  const low=flat(render({statistics:{...statistics,games:180,lowSample:true},referenceOnly:true}))
+  expect(low).toContain('180场')
+  expect(low).toContain('样本少')
+  expect(low).not.toMatch(/%|首选|低样本|参考/)
   for(const bad of [null,{...statistics,games:0},{...statistics,games:Infinity},
     {...statistics,deltaFromHero:NaN}, ...[NaN,Infinity,-.01,1.01].map(smoothedWinRate=>({...statistics,smoothedWinRate}))]){
     const missing=flat(render({statistics:bad,comboSample}))
-    expect(missing).toContain('暂无样本')
+    expect(missing).toContain('无统计')
     expect(missing).not.toMatch(/%|NaN|Infinity/)
   }
   const skip=flat(render({excluded:true,situationReasons:['已排除'],comboSample}))
-  expect(skip).toContain('—')
-  expect(skip).not.toMatch(/%|首选|5.2k场/)
+  expect(skip).toContain('已排除')
+  expect(skip).not.toMatch(/%|首选|5,200场|—/)
+})
+
+it('requires the current candidate and two distinct confirmed partners for a measured third pick',()=>{
+  // Lucian, 易损 + 大腕 + 珠光手镯. The joint samples come from the pinned snapshots.
+  const held=['1092','3018']
+  const trio={ids:['1092','3018','3123'],games:1462,winRate:.7469,source:'ARAMGG' as const}
+  const pair={ids:['1092','3123'],games:376810,winRate:.632,source:'ARAMKit' as const,partial:true}
+  const base:SituationalAugmentEval={
+    augmentId:'3123',rankingScore:60,ruleAdjustment:0,primaryTag:'',verdictLabel:'',
+    verdict:'A',isRecommendedPick:true,hasConflict:false,situationReasons:[],
+    statistics:{games:6000,wins:3000,observedWinRate:.5,smoothedWinRate:.5,deltaFromHero:0,lowSample:false},
+    comboSample:trio,comboPartnerName:'陈旧的搭档'
+  }
+  const show=(pickedIds:string[],changes:Partial<SituationalAugmentEval>={},full=true,spent=false)=>
+    renderToStaticMarkup(<SpatialCardBadge ev={{...base,...changes}} meta={seed.augments['3123']}
+      pickedIds={pickedIds} augments={seed.augments} opacityMode="glass" isBest isTrap={false}
+      densityMode={full?'detailed':'compact'} spent={spent}/>).replace(/<[^>]*>/g,'')
+  for (const picked of [held, [...held].reverse()]) {
+    const html=show(picked)
+    expect(html).toContain('选后三卡')
+    expect(html).toContain('1,462场')
+    expect(html.match(/74\.69%/g)).toHaveLength(1)
+    const both={comboSample:pair,secondaryCombo:trio}
+    expect(show(picked,both)).toContain('选后三卡')
+    expect(show(picked,both)).not.toContain('双卡')
+    const brief=show(picked,both,false)
+    for (const label of ['双卡 · 易损','376,810场','63.20%']) expect(brief).toContain(label)
+    expect(brief).not.toMatch(/三卡|陈旧|74\.69%/)
+  }
+  for (const hand of [[],['1092'],['1092','1092'],['3018','1068'],[...held,'1068'],[...held,'3123'],['1092','?']])
+    expect(show(hand)).not.toMatch(/三卡|74\.69%|1,462场/)
+  for (const patch of [{ids:['1092','1092','3123']},{ids:['1092','3018','1068']},
+    {partial:true},{games:999},{games:Infinity},{games:1000.5},{winRate:NaN},{winRate:1.01},{winRate:-1},
+    {source:'ARAMKit' as const}]) {
+    expect(show(held,{comboSample:{...trio,...patch}})).not.toMatch(/三卡|74\.69%|NaN|Infinity/)
+  }
+  for (const patch of [{hasConflict:true},{referenceOnly:true},{excluded:true},{comboSample:undefined}])
+    expect(show(held,patch)).not.toContain('三卡')
+  expect(show(held,{},true,true)).not.toContain('三卡')
+  const small={...trio,games:405}
+  expect(show(held,{comboSample:small,secondaryCombo:pair})).toContain('双卡 · 易损')
+  expect(show(held,{comboSample:small,secondaryCombo:pair})).not.toContain('三卡')
+  for (const patch of [{games:499},{ids:['3018','1092']},{ids:['3018','3018']},{ids:['1068','3123']}])
+    expect(show(held,{comboSample:{...pair,...patch}})).not.toMatch(/双卡|63\.20%/)
+  expect(show(held,{comboSample:{...pair,games:500}})).toContain('500场')
+  expect(show(held,{comboSample:{...trio,games:1000}})).toContain('选后三卡')
 })

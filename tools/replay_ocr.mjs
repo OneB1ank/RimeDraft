@@ -1,7 +1,7 @@
 // Node 24+, local Windows zh-CN. Replay only the named synthetic Windows
 // fixtures, never a desktop or game window. No clipboard or client access.
 // Uses the production matcher, image recovery, WinRT wire format and fusion.
-// Compare the same frames with and without the one small-title retry.
+// Compare the same frames with and without small-title recovery.
 import { registerHooks, stripTypeScriptTypes, createRequire } from 'node:module'
 import { readFileSync, existsSync, writeFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
