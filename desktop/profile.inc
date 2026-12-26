@@ -4,19 +4,20 @@
   const wait = (ms:number) => new Promise<void>(done=>setTimeout(done,ms))
   const results: Record<string,unknown> = {}
   const saveProfile = async () => writeFile(join(reportDir,'profile.json'), JSON.stringify(results,null,2))
-  const readProcesses = () => app.getAppMetrics().map(m => ({
-    role: [runtime.mainWindow,runtime.hudWindow].map(w =>
-      w && !w.isDestroyed() ? w.webContents.getOSProcessId() : -1
-    ).indexOf(m.pid) === 0 ? 'guide' :
-      runtime.hudWindow && !runtime.hudWindow.isDestroyed() &&
-      m.pid===runtime.hudWindow.webContents.getOSProcessId() ? 'hud' : m.name || m.type,
-    pid:m.pid, privateMiB:(m.memory.privateBytes ?? 0)/1024, rssMiB:m.memory.workingSetSize/1024,
-    cpuSeconds:m.cpu.cumulativeCPUUsage
-  }))
+  const readProcesses = () => {
+    const pid=(w:BrowserWindow|null) => w && !w.isDestroyed() ? w.webContents.getOSProcessId() : -1
+    const guide=pid(runtime.mainWindow)
+    const hud=pid(runtime.hudWindow)
+    return app.getAppMetrics().map(m=>({
+      role:m.pid===guide ? 'guide' : m.pid===hud ? 'hud' : m.name || m.type,
+      pid:m.pid, privateMiB:(m.memory.privateBytes ?? 0)/1024, rssMiB:m.memory.workingSetSize/1024,
+      cpuSeconds:m.cpu.cumulativeCPUUsage
+    }))
+  }
   type Processes = ReturnType<typeof readProcesses>
   const cpuUsed = (before:Processes,after:Processes) => after.reduce((sum,p) => {
     const start=before.find(q=>q.pid===p.pid)?.cpuSeconds
-    if(start == null || p.cpuSeconds == null) return sum
+    if(start == null || p.cpuSeconds == null) throw Error('Missing CPU interval for '+p.role)
     return sum+Math.max(0,p.cpuSeconds-start)*1000
   },0)
   const quantile = (list:number[], q:number) =>
