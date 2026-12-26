@@ -29,7 +29,27 @@
     const capture=async (file:string, cards:boolean)=>{
       await settleImages(hud)
       await evaluate(hud,'new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done(true))))')
-      await writeFile(join(reportDir,file+'.png'),(await hud.webContents.capturePage()).toPNG())
+      const screenshot=await hud.webContents.capturePage()
+      await writeFile(join(reportDir,file+'.png'),screenshot.toPNG())
+      // Capture only built-in simulated fixtures, never an actual screen.
+      // Keep the exact BGRA band and Electron-resized strip for offline WinRT
+      // replay on a separate Windows host with the Chinese language pack.
+      if (cards || file==='hud-formation' || file==='hud-finish') {
+        const {width:w,height:h}=screenshot.getSize()
+        const crop=computeOcrCardBandCropRect(w,h)
+        const title=computeOcrTitleStripCropRect(w,h)
+        const band=cropBgraSubRegion(screenshot.toBitmap(),w,h,crop.x,crop.y,crop.width,crop.height)
+        assert.ok(band)
+        const raw=cropBgraSubRegion(band.bgra,band.width,band.height,title.x-crop.x,title.y-crop.y,title.width,title.height)
+        assert.ok(raw)
+        const scaled=raw.height<92 ? nativeImage.createFromBitmap(raw.bgra,{width:raw.width,height:raw.height})
+          .resize({width:Math.round(raw.width*(104/raw.height)),height:104,quality:'good'}).toBitmap()
+          : Buffer.alloc(0)
+        const header=Buffer.alloc(8)
+        header.writeUInt32LE(w,0)
+        header.writeUInt32LE(h,4)
+        await writeFile(join(reportDir,file+'.bgra'),Buffer.concat([header,band.bgra,scaled]))
+      }
       const geometry = await evaluate<string>(hud,`(() => {
         const all = Array.from(document.querySelectorAll('[data-hud-card-slot]'))
         const boxes = all.map(b=>b.getBoundingClientRect())

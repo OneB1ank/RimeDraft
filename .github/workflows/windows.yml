@@ -170,6 +170,7 @@ jobs:
             dist/rimedraft.ico
             .plus-build/.qa/native-win32-x64/*.json
             .plus-build/.qa/native-win32-x64/*.png
+            .plus-build/.qa/native-win32-x64/*.bgra
             target/release/rimedraft.dll
             dist/rimedraft-ocr.exe
             dist/portable.sha256

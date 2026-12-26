@@ -1,4 +1,3 @@
-import { componentText,kitText } from '../src/shared/itemText'
 import React from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { it, expect } from 'vitest'
@@ -32,9 +31,13 @@ it('separates an exact small triple from equipment without arrows or ordering cl
 it('keeps the partner, actual pieces and gold visible in the badge and shopping row',()=>{
   const row='配缩小引擎共现 · 帝国指令 + 残疫 + 视界专注'
   expect(kitText(row,'缩小引擎')).toBe('共现·帝国指令+残疫+视界专注')
-  expect(kitText(row,'循环往复')).toBe('配缩小引擎共现·帝国指令+残疫+视界专注')
+  for (const other of ['缩小','循环往复',undefined]) {
+    expect(kitText(row,other)).toBe('配缩小引擎共现·帝国指令+残疫+视界专注')
+  }
   expect(kitText('推演 · 残疫 → 视界专注',undefined)).toBe('推演·残疫→视界专注')
   const book={name:'恶魔法典',itemId:'3108',cost:850}
+  expect(componentText([book,book])).toEqual('恶魔法典 ×2 1700 金')
+  expect(componentText([book,{...book,itemId:'3109'}])).toEqual('恶魔法典 850 金 + 恶魔法典 850 金')
   expect(componentText([book,book,{...book,cost:400}])).toBe('恶魔法典 ×2 1700 金 + 恶魔法典 400 金')
 })
 it('reserves compact space for measured lead choices and suppresses conflicts',()=>{
@@ -85,13 +88,4 @@ it('chooses the most played observations without sorting full catalogs or mounti
   const html=renderToStaticMarkup(<ChoiceWindow cards={cards} filter="all">{id=><button>{id}</button>}</ChoiceWindow>)
   expect(cards.length).toBeGreaterThan(100)
   expect(html.match(/<button/g)?.length).toBe(24)
-})
-
-it('keeps equipment evidence scoped to the partner, and totals identical parts only',()=>{
-  const text='配缩小引擎共现 · 帝国指令 + 残疫 + 视界专注'
-  expect(kitText(text,'缩小引擎')).toEqual('共现 · 帝国指令 + 残疫 + 视界专注')
-  for (const other of ['缩小','循环往复',undefined]) expect(kitText(text,other)).toEqual(text)
-  const book={name:'恶魔法典',cost:850}
-  expect(componentText([book,book])).toEqual('恶魔法典 ×2 1700 金')
-  expect(componentText([book,{...book,cost:400}])).toEqual('恶魔法典 850 金 + 恶魔法典 400 金')
 })

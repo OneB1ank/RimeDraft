@@ -18,6 +18,8 @@ export function native({read,write,once,asset}) {
   s=once(s,choiceLoop,asset('choiceCheck.inc')+'\n'+choiceLoop)
   s=once(s,"import { createSimulatorScene }","import { createSimulatorScene, makeDefaultCardSlots }")
   const next="  await check(\n    'unknown connected mode clears live HUD"
+  s="import {computeOcrCardBandCropRect,computeOcrTitleStripCropRect} from '@shared/layoutGeometry'\n"+
+    "import {cropBgraSubRegion} from '../../src/main/ocr/win32ScreenCapture'\n"+s
   s=once(s,next,asset('hudCheck.inc')+'\n'+next)
   s=once(s,'    if (Date.now() > deadline) throw new Error(`Renderer condition timed out: ${expression}`)',
     '    if (Date.now() > deadline) {\n'+
