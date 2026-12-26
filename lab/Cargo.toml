@@ -1,0 +1,11 @@
+[package]
+name = "rimedraft-host-lab"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[dependencies]
+tao = "=0.38.0"
+wry = "=0.58.2"
+
+[workspace]

@@ -1,0 +1,82 @@
+name: Host comparison
+on:
+  push:
+    branches: [lab/webview2]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: lab-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  desktop:
+    runs-on: windows-latest
+    timeout-minutes: 55
+    env:
+      NPM_CONFIG_REGISTRY: https://registry.npmjs.org/
+      CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      CARGO_INCREMENTAL: '0'
+      CARGO_TERM_COLOR: always
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: |
+          rustup default stable
+          rustc -Vv
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          shared-key: rimedraft-webview-lab
+          workspaces: lab
+          cache-on-failure: true
+          save-if: ${{ github.ref == 'refs/heads/lab/webview2' }}
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: OneB1ank/hex-aram-assistant-plus
+          ref: 9af16b7d9f493c4e0dd6eb2e2c7494ef42c6ae45
+          path: .plus-build
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: 24
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115
+        with:
+          version: 11.15.1
+      - name: Build Rust and Wry host on Windows
+        run: |
+          cargo build --release --manifest-path lab/Cargo.toml
+          if ($LASTEXITCODE) { throw 'wry build' }
+          python -m pip install --disable-pip-version-check psutil==7.2.2
+      - run: cargo build --locked --release
+      - name: Install the exact Plus UI and build the existing OCR helper
+        working-directory: .plus-build
+        run: |
+          pnpm install --frozen-lockfile
+          if ($LASTEXITCODE) { throw 'pnpm install' }
+          node scripts/build-winrt-ocr-helper.mjs --require
+          if ($LASTEXITCODE) { throw 'OCR build' }
+          node scripts/packaged-ocr-helper.mjs resources
+      - name: Materialize a single production React build and offline responses
+        working-directory: .plus-build
+        run: |
+          node ../desktop/prepare.mjs baseline
+          if ($LASTEXITCODE) { throw 'baseline' }
+          node ../desktop/prepare.mjs rust
+          if ($LASTEXITCODE) { throw 'build adapter' }
+          node ../lab/fixture.mjs capture
+          if ($LASTEXITCODE) { throw 'fixture' }
+          pnpm build
+          if ($LASTEXITCODE) { throw 'renderer' }
+          pnpm test:native
+          if ($LASTEXITCODE) { throw 'smoke' }
+          node ../lab/fixture.mjs stage
+      - name: Compare complete process trees in alternating order
+        run: python -u lab/compare.py
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: HostMetrics
+          retention-days: 5
+          path: |
+            lab-results/
+            lab/Cargo.lock
