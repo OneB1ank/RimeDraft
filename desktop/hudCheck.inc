@@ -306,7 +306,7 @@
         const set=await evaluate<string>(hud,setLine)
         const ordered=await evaluate<string>(hud,purchase)
         for(const term of [...formation,'ResG']) assert.ok(set.includes(term),set)
-        for(const term of [...route,'缩小引擎','第 '+n+' 件','ARAMKit']) assert.ok(ordered.includes(term),ordered)
+        for(const term of [...route,'缩小引擎','三件套第 '+n+' 件','ARAMKit']) assert.ok(ordered.includes(term),ordered)
         assert.ok(!set.includes(target) && !ordered.includes(target),full)
       }
       await checkPurchase('帝国指令',1,['2,111','44.34%','残疫'],['119,416','41.47%'])
@@ -323,7 +323,8 @@
       await checkPurchase('视界专注',3,['1,115','44.84%','三件套共现'],['119,416','41.47%'])
       assert.doesNotMatch(await evaluate<string>(hud,setLine),/残疫|帝国指令/)
       const parts=await evaluate<string>(hud,textOf('[data-hud-role="buy-now"]'))
-      assert.ok(parts.includes('恶魔法典 ×2 1700 金'),parts)
+      assert.ok(parts.includes('恶魔法典 ×2 1700 金') && parts.includes('买后还差 300 金'),parts)
+      assert.doesNotMatch(parts,/持有|2400|NaN|undefined/)
       await capture('hud-finish',false)
     } finally {
       syncService.getHeroBundle=normalGetHero

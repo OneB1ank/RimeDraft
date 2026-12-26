@@ -330,7 +330,10 @@ it('names each shopping target once and distinguishes a completed set from a pur
   const receipt=(patch:Partial<typeof choice>={})=>renderToStaticMarkup(
     <PurchaseReference choice={{...choice,...patch}} items={seed.items}/>).replace(/<[^>]+>/g,'')
   expect(receipt()).not.toContain('视界专注')
-  for(const term of ['缩小引擎','第 3 件','119,416','41.47%','ARAMKit'])expect(receipt()).toContain(term)
+  const plain=receipt({augmentId:undefined,augmentName:undefined})
+  expect(plain).toContain('本英雄 · 三件套第 3 件')
+  expect(plain).not.toContain('缩小引擎')
+  for(const term of ['缩小引擎','三件套第 3 件','119,416','41.47%','ARAMKit'])expect(receipt()).toContain(term)
   for (const patch of [{games:499},{winRate:NaN},{winRate:-.1},{winRate:1.2},{itemId:'invalid'},{order:['4005','3118']}])
     expect(receipt(patch)).toBe('')
 })

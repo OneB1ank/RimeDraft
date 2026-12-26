@@ -49,11 +49,12 @@ export function PurchaseReference({choice,items}:{choice:PurchaseChoice; items:I
   if (!items[choice.itemId]) return null
   const pair=!!choice.pairIds
   const ordered=choice.order
+  if (ordered && (ordered.length!==3 || !ordered.every(id=>items[id]))) return null
   const slot=ordered ? ordered.indexOf(choice.itemId)+1 : choice.position
   if (!pair && (!slot || slot<1)) return null
   const cohort=choice.augmentName || (choice.augmentId ? '单卡' : '本英雄')
   const label=pair ? '双卡 · 三件套共现'
-    : cohort+(ordered ? ' · 成装第 ' : ' · 第 ')+slot+' 件'
+    : cohort+(ordered ? ' · 三件套第 ' : ' · 第 ')+slot+' 件'
   const detail=pair ? '两张已选强化和三件装备同局持有，先后未知'
     : ordered ? '三件顺序 · '+ordered.map(id=>items[id]?.name).join(' → ')
       : '该购买位置的独立样本，鞋履也占一格'

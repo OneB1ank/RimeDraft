@@ -1,3 +1,17 @@
+import type { FountainShoppingPlan } from './types'
+
+// Show one actionable balance. An off-path counter component spends gold
+// without necessarily reducing the target's price by the same amount.
+export function goldSummary(plan:FountainShoppingPlan) {
+  const {currentGold:gold,targetEffectiveCost:cost,shortfallAfterComponents:after}=plan
+  if (gold===undefined || !Number.isFinite(gold) || gold<0) return
+  const credit=plan.targetFullGold-cost
+  const applied=credit>0?'已抵 '+credit+' · ':''
+  if (plan.canCompleteNow) return applied+'合成后剩 '+(gold-cost)+' 金'
+  if (after!==undefined && plan.recommendedComponents.length) return '买后还差 '+after+' 金'
+  return applied+'持有 '+gold+' 金'
+}
+
 // A recipe can require two copies of the same component. Keep the gold
 // and quantity visible without treating distinct components as duplicates.
 export function componentText(parts:readonly {itemId?:string;name:string;cost:number}[]) {

@@ -14,6 +14,8 @@ export function routes({read,write,once,between,asset}) {
   edit('src/shared/mayhem.ts',
     ['export interface PurchaseChoice {', 'export interface PurchaseChoice {\n  augmentName?: string'])
   edit('src/shared/tacticalTypes.ts',
+    ['export interface FountainShoppingPlan {',`export interface FountainShoppingPlan {
+  shortfallAfterComponents?: number`],
     ['export interface TacticalAdvice {',`export interface TacticalAdvice {
   formation?: import('./formations').Formation`],
     ['export interface SituationalAugmentEval {',`export interface SituationalAugmentEval {
@@ -51,6 +53,21 @@ export function routes({read,write,once,between,asset}) {
         ? previewFormation(bundle,previewState,heroId,preview.style,preview.itemIds,id,eligible)
         : undefined,
       comboSample: result.comboSample,`])
+  // A sparse path cannot displace a supported slot for the same item.
+  // Apply the display floor BEFORE the per-item deduplication and top three.
+  edit('src/main/ai/purchaseEvidence.ts',
+    ['!styles[style].includes(kind) || games < 300', '!styles[style].includes(kind) || games < 500'])
+  edit('src/main/ai/subItemPlanner.ts',
+    ['    gold -= candidate.cost.effectiveCost\n  }\n  return plan',
+    `    gold -= candidate.cost.effectiveCost
+  }
+  if (plan.recommendedComponents.length) {
+    // An urgent anti-heal component may consume gold without contributing
+    // to the target recipe. Reprice the actual projected inventory.
+    const remaining = computeEffectiveItemCost(bundle, targetItemId, inventory)
+    plan.shortfallAfterComponents = Math.max(0, remaining.effectiveCost - gold)
+  }
+  return plan`])
   edit('src/main/ai/dynamicItemPlanner.ts',
     s=>"import { formationPlan } from './formationPlan'\n"+s,
     ['  const previousPlan = new Map(planMap)',`  // A joint set can break a tie among legal cores. It never overrides a

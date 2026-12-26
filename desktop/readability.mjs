@@ -132,12 +132,16 @@ export function readability({read,write,asset,once,between}) {
     s=once(s,'src={meta.iconUrl}\n                              alt=""','src={meta.iconUrl} onError={missingIcon}\n                              alt={meta.name}')
     return s.replaceAll(/src=\{(ah|hero)\.avatarUrl\}/g,'src={$1.avatarUrl} onError={missingIcon}')
   })
-  modify('HudFountainRoadmap','componentText',s=>{
+  modify('HudFountainRoadmap','componentText, goldSummary',s=>{
+    s=once(s,'  const credit = plan ?', '  const balance = plan && !advice.goldUnavailable ? goldSummary(plan) : undefined\n  const credit = plan ?')
+    s=once(s,"target && advice.goldUnavailable && (",
+      "target && (advice.goldUnavailable || (plan && balance === undefined)) && (")
+    s=once(s,"plan && !advice.goldUnavailable && plan.targetEffectiveCost > 0",
+      "plan && balance && plan.targetEffectiveCost > 0")
     s=once(s,"plan.recommendedComponents.map((v) => v.name + ' ' + v.cost).join(' + ')",
       "componentText(plan.recommendedComponents)")
     s=once(s,"{credit > 0 && '已抵 ' + credit + ' · '}持有 {plan.currentGold} 金",
-      `{credit > 0 && '已抵 ' + credit + ' · '}
-            {plan.canCompleteNow ? '合成后剩 ' + (plan.currentGold-plan.targetEffectiveCost) : '持有 ' + plan.currentGold} 金`)
+      "{balance}")
     s=once(s,'min-w-0 truncate font-bold text-[#5CF2E5]', 'min-w-0 whitespace-normal font-bold text-[#5CF2E5]')
     s=once(s,'      <div\n        data-hud-role="fountain-key-tags"',
       '      {(uniqueTags.length>0 || advice.fountainRationale) && <div\n        data-hud-role="fountain-key-tags"')

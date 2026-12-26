@@ -1,3 +1,6 @@
+import { purchaseChoices } from '../src/main/ai/purchaseEvidence'
+import { planFountainSubItems } from '../src/main/ai/subItemPlanner'
+import { goldSummary } from '../src/shared/itemText'
 import { describe, it, expect } from 'vitest'
 import { formationPlan, kitWeight, previewFormation, matchesSpellCore } from '../src/main/ai/formationPlan'
 import { makeDefaultCardSlots } from '../src/main/game/mockSimulator'
@@ -25,6 +28,41 @@ function view() {
 }
 
 describe('observed item sets and subsequent advice',()=>{
+  it('rejects sparse ordered routes before selecting the evidence for an item',()=>{
+    const data=view()
+    const book=data.mayhem
+    const order=['4005','3118','4628']
+    book.general={routes:[['ap',order,77635,.4889]],slots:[[],[],[],[],[],[]]}
+    book.builds['1373']={routes:[['ap',order,429,.95]],slots:[[],[],[],[],[],[]]}
+    const lead=(owned:string[])=>purchaseChoices(data,ashe(['1373'],owned),'22','AP')[0]
+    for (let i=0;i<3;i++) {
+      const choice=lead(order.slice(0,i))
+      expect(choice).toMatchObject({itemId:order[i],games:77635,winRate:.4889})
+      expect(choice.augmentId).toBeUndefined()
+    }
+    book.builds['1373'].routes[0][2]=500
+    expect(lead([])).toMatchObject({augmentId:'1373',games:500})
+    book.builds['1373'].routes[0][2]=499
+    book.general.routes=[]
+    book.general.slots[0]=[['3118',8300,.53]]
+    book.builds['1373'].routes[0][1]=['3118','4005','4628']
+    expect(lead([])).toMatchObject({itemId:'3118',position:1,games:8300})
+  })
+  it('shows the remaining goal after parts, including gold spent off the recipe',()=>{
+    const plan=(gold:number,owned:string[]=[],counter?:string)=>
+      planFountainSubItems(seed,'4628',owned,gold,counter)
+    const books=plan(2400)
+    expect(books.recommendedComponents.map(x=>x.itemId)).toEqual(['3108','3108'])
+    expect(goldSummary(books)).toBe('买后还差 300 金')
+    const emergency=plan(1200,[],'3916')
+    expect(emergency.recommendedComponents.map(x=>x.itemId)).toEqual(['3916','1052'])
+    expect(emergency.targetGoldRemaining).toBe(1500)
+    expect(goldSummary(emergency)).toBe('买后还差 2300 金')
+    expect(goldSummary(plan(850,['3108']))).toBe('买后还差 1000 金')
+    expect(goldSummary(plan(2400,['3108','3108']))).toBe('已抵 1700 · 合成后剩 1400 金')
+    expect(goldSummary(plan(100))).toBe('持有 100 金')
+    for(const currentGold of [undefined,NaN,-1])expect(goldSummary({...books,currentGold})).toBeUndefined()
+  })
   it('keeps the observed AP route for Ashe and distinguishes frequency from performance',()=>{
     const data=view()
     const route=formationPlan(data,ashe(),'22','AP')
