@@ -34,7 +34,7 @@
       // Capture only built-in simulated fixtures, never an actual screen.
       // Keep the exact BGRA band and Electron-resized strip for offline WinRT
       // replay on a separate Windows host with the Chinese language pack.
-      if ((cards && !['hud-bottom','hud-four','hud-four-detail','hud-two','hud-wide','hud-regular','hud-small-scale'].includes(file)) || file==='hud-formation' || file==='hud-finish') {
+      if ((cards && !['hud-bottom','hud-four','hud-four-detail','hud-two','hud-wide','hud-regular','hud-small-scale','hud-zoom-125','hud-zoom-150'].includes(file)) || file==='hud-formation' || file==='hud-finish') {
         const {width:w,height:h}=screenshot.getSize()
         const crop=computeOcrCardBandCropRect(w,h)
         const title=computeOcrTitleStripCropRect(w,h)
@@ -97,7 +97,7 @@
         const broken=pics.filter(i=>i.complete && !i.naturalWidth).length
         const fallback=pics.filter(i=>i.src.startsWith('data:image/svg') && i.naturalWidth>0).length
         const remote=pics.filter(i=>i.src.startsWith("https://") && i.naturalWidth>0).length
-        return JSON.stringify({boxes,anchors,aligned,bad,blocked,clipped,broken,remote,fallback,visible:!!link && link.getBoundingClientRect().bottom<=bottom+1})
+        return JSON.stringify({dpr:devicePixelRatio,boxes,anchors,aligned,bad,blocked,clipped,broken,remote,fallback,visible:!!link && link.getBoundingClientRect().bottom<=bottom+1})
       })()`)
       const info=JSON.parse(geometry)
       console.log('RD_HUD',file,geometry)
@@ -203,6 +203,22 @@
           for (const [w,h] of [[1920,1080],[2560,1440]]) {
             await resize(w,h)
             await capture('hud-third-'+h,true)
+            if(h===1080) {
+              const initialZoom=hud.webContents.getZoomFactor()
+              try {
+                for(const factor of [1.25,1.5]) {
+                  // Emulate fractional pixel ratios in a real Electron page.
+                  // Only the isolated test profile changes, never Windows DPI.
+                  hud.webContents.setZoomFactor(factor)
+                  await waitFor(hud,'Math.abs(devicePixelRatio-'+factor+')<0.01 && Math.abs(innerWidth*devicePixelRatio-1920)<3')
+                  await wait(220)
+                  await capture('hud-zoom-'+Math.round(factor*100),true)
+                }
+              } finally {
+                hud.webContents.setZoomFactor(initialZoom)
+                await waitFor(hud,'innerWidth===1920 && innerHeight===1080')
+              }
+            }
           }
           await resize(3440,1440)
           await capture('hud-wide',true)
