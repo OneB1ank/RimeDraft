@@ -1,21 +1,32 @@
-  await check('Champion, selected cards and filter survive a second hibernation',async()=>{
-    // Small deterministic fixture exercises the real IPC, not distributed in the app.
-    const base=syncService.getBundle()
-    const get=syncService.getHeroBundle
-    syncService.getHeroBundle=async function(id:string) {
-      if(id!=='22') return get.call(this,id)
-      return {...base,mayhem:{
-        heroId:id,source:{patch:base.meta.patch,mode:base.meta.mode,seq:base.meta.seq,
+  // Only a few rows are used in these native checks. No complete third-party
+  // dataset is embedded in the desktop or sent to GitHub.
+  const baseAshe=syncService.getBundle()
+  const normalGetHero=syncService.getHeroBundle
+  const withAshe:typeof normalGetHero=async function(this:typeof syncService,id:string): Promise<typeof baseAshe> {
+    if(id!=='22') return normalGetHero.call(this,id)
+    const base=baseAshe
+    return {...base,mayhem:{
+        heroId:'22',source:{patch:base.meta.patch,mode:base.meta.mode,seq:base.meta.seq,
           pairDate:'2026-12-25',kitDate:'2026-12-20',kitMatches:49582740,trioDate:'2026-12-24',trioVersion:'16.24.5'},
-        overall:[],trioSingles:[],stages:{1:[],2:[],3:[],4:[]},bands:[],skills:[],
+        overall:[['1373',850946,.4225],['1068',726495,.4174],['2087',384962,.5571]],
+        recentPairSingles:[['1373',1132066,.4227],['1068',964554,.418],['2087',510811,.5582]],
+        trioSingles:[['1373',50132,.4458],['1068',40734,.4322],['2087',26289,.6182]],stages:{1:[],2:[],3:[],4:[]},bands:[],skills:[],
         recentPairCount:2,pairs:[[['1373','2087'],70481,0.6451],[['1068','2087'],65361,0.6313]],
         trios:[[['1068','1373','2087'],405,0.7753]],
-        resg:{date:'2026-12-22',pairs:[[['1068','1373'],4617,0.4421]],singles:[],equipment:{},
+        resg:{date:'2026-12-22',pairs:[[['1068','1373'],4617,0.4421],[['1373','2087'],2199,.7331],[['1068','2087'],2110,.6711]],singles:[['1373',242873,.4505],['1068',200364,.438],['2087',128805,.6198]],equipment:{'1068-1373':[[['4005','3118','4628'],1115,.4484]],'1373-2087':[[['4005','3118','4628'],682,.7493]],'1068-2087':[[['4005','3118','4628'],664,.6883]]},
           kits:{'1068-1373':[[['3118','4005'],2111,0.443391757]]}},
         combat:[7253645,12679,13218,1270,114,0,61.2],general:{routes:[],slots:[[],[],[],[],[],[]]},
-        builds:{'1373':{routes:[['ap',['4005','3118','4628'],119416,0.4147]],slots:[[],[],[],[],[],[]]}}
+        builds:{
+          '1373':{routes:[['ap',['4005','3118','4628'],119416,0.4147],['ap',['3118','4005','4628'],89541,0.4135]],slots:[[],[],[],[],[],[]]},
+          '1068':{routes:[['ap',['4005','3118','4628'],102059,0.414],['ap',['3118','4005','4628'],80166,.4137]],slots:[[],[],[],[],[],[]]},
+          '2087':{routes:[['ap',['4005','3118','4628'],64842,0.5471],['ap',['3118','4005','4628'],49034,.5435]],slots:[[],[],[],[],[],[]]}
+        }
       }}
-    }
+  }
+
+  await check('Champion, selected cards and filter survive a second hibernation',async()=>{
+    const base=baseAshe
+    syncService.getHeroBundle=withAshe
     try {
       main.setContentSize(1440,900)
       const hero=base.heroes['22'].name
@@ -63,7 +74,7 @@
         assert.equal(await evaluate(main,record),evidence)
       }
     } finally {
-      syncService.getHeroBundle=get
+      syncService.getHeroBundle=normalGetHero
       main.setContentSize(1280,720)
     }
   })

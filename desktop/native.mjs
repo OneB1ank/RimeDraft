@@ -14,6 +14,14 @@ export function native({read,write,once,asset}) {
   },6100)`)
   s=once(s,"      main.minimize()\n      await profile('minimized')\n      main.restore()\n      await waitFor(main,ready)",asset('sleepCheck.inc'))
   s=once(s,"  await check(\n    'CN stats privacy UI",asset('linkCheck.inc')+"\n  await check(\n    'CN stats privacy UI")
+  s=once(s,"import { createSimulatorScene }","import { createSimulatorScene, makeDefaultCardSlots }")
+  const next="  await check(\n    'unknown connected mode clears live HUD"
+  s=once(s,next,asset('hudCheck.inc')+'\n'+next)
+  s=once(s,'    if (Date.now() > deadline) throw new Error(`Renderer condition timed out: ${expression}`)',
+    '    if (Date.now() > deadline) {\n'+
+    '      console.error("RD_TIMEOUT",await evaluate(window,"document.body.innerText.slice(0,1400)"))\n'+
+    '      await writeFile(join(reportDir,"timeout.png"),(await window.webContents.capturePage()).toPNG())\n'+
+    '      throw new Error(`Renderer condition timed out: ${expression}`)\n    }')
   s=once(s,'}, 165_000)','}, 230_000)')
   write(file,s)
   const launch='scripts/run-native-smoke.mjs'

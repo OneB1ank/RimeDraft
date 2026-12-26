@@ -38,13 +38,17 @@ export function formationPlan(
       const missing=equipment.filter(id=>!ownsItemOrEvolution(bundle,state.currentItemIds,id))
       // Imperial Mandate is classified as support, but appears on observed
       // AP paths. Require a matching, independently measured AP route and core.
+      const corroborated=(card:string)=>bundle.mayhem?.builds[card]?.routes.some(([tag,order,n])=>
+        tag==='ap' && n>=1000 && equipment.every(k=>order.includes(k)))
       const fits=(id:string)=>itemFitsStyle(bundle,id,style,true) ||
-        (style==='AP' && id==='4005' && games>=1000 && equipment.some(k=>itemFitsStyle(bundle,k,'AP')) &&
-          lane.some(card=>bundle.mayhem?.builds[card]?.routes.some(([tag,order,n])=>
-            tag==='ap' && n>=1000 && equipment.every(k=>order.includes(k)))))
+        (style==='AP' && id==='4005' && equipment.some(k=>itemFitsStyle(bundle,k,'AP')) &&
+          (games>=1000 ? lane.some(corroborated) : pair && lane.every(corroborated)))
       if (!missing.length || !equipment.every(fits) ||
           !missing.every((id,i)=>eligible(id,missing.slice(0,i)))) continue
-      const label = (pair ? '双卡' : '单卡') + (owned.length ? '补强' : '共现') + ' · ' +
+      const basis = preview && pair && ids.length>2
+        ? '配'+bundle.augments[lane.find(id=>id!==preview)!].name
+        : pair ? '双卡' : '单卡'
+      const label = basis + (owned.length ? '补强' : '共现') + ' · ' +
         missing.map(id=>bundle.items[id].name).join(' + ')
       const detail = lane.map(id=>bundle.augments[id].name).join(' + ') + ' · ' +
         equipment.map(id=>bundle.items[id].name).join(' + ') + ' · ResG ' +
@@ -57,6 +61,18 @@ export function formationPlan(
     }
   }
   return best
+}
+
+// Haste alone does not require a physical build. Preserve a measured AP
+// core when both selected cards show the same three-item AP route and
+// a joint item observation backs it. Never infer a three-card item rate.
+export function matchesSpellCore(bundle:SeedBundle,state:GameLiveState,hero:string) {
+  if (!state.pickedAugmentIds.includes('2087') || state.pickedAugmentIds.length<2 ||
+      !bundle.mayhem?.resg) return false
+  const kit=formationPlan(bundle,state,hero,'AP',undefined,'2087')
+  return !!kit && kit.cards.length===2 && kit.cards.every(id=>
+    bundle.mayhem!.builds[id]?.routes.some(([style,order,n])=>style==='ap' && n>=1000 &&
+      kit.equipment.every(k=>order.includes(k))))
 }
 
 // At most a small tie-breaker. No boost for a set after the planned build

@@ -1,5 +1,8 @@
 import { describe, it, expect } from 'vitest'
-import { formationPlan, kitWeight, previewFormation } from '../src/main/ai/formationPlan'
+import { formationPlan, kitWeight, previewFormation, matchesSpellCore } from '../src/main/ai/formationPlan'
+import { makeDefaultCardSlots } from '../src/main/game/mockSimulator'
+import { inferBuildRoute } from '../src/main/ai/playstyleEngine'
+import { computeLocalTacticalAdvice } from '../src/main/ai/tacticalEngine'
 import { equipmentSets } from '../src/shared/formations'
 import { makeGameState, readSeedBundle } from './helpers/regressionFixtures'
 import { mayhemFixture } from './helpers/mayhemFixture'
@@ -63,6 +66,33 @@ describe('observed item sets and subsequent advice',()=>{
     expect(kitWeight(kit,'3118',['4628'])).toBe(0)
     bundle.mayhem.source.patch='16.23'
     expect(formationPlan(bundle,ashe(),'22','AP')).toBeUndefined()
+  })
+  it('does not abandon a corroborated spell core for mana items on the third choice',()=>{
+    const data=view()
+    const m=data.mayhem
+    m.builds['2087']={routes:[['ap',['4005','3118','4628'],64842,.5471]],slots:[[],[],[],[],[],[]]}
+    m.resg!.pairs.push([['1373','2087'],2199,.7331])
+    m.resg!.equipment['1373-2087']=[[['4005','3118','4628'],682,.7493]]
+    const ids=['1373','1068','2087']
+    expect(matchesSpellCore(data,ashe(ids),'22')).toBe(true)
+    const route=(owned:string[])=>inferBuildRoute(data,ashe(ids,owned),seed.heroes['22'])
+    expect(route([]).style).toBe('AP')
+    expect(route(['3118']).style).toBe('AP')
+    expect(route(['3031','6676']).style).toBe('AD_CRIT')
+    expect(matchesSpellCore(data,{...ashe(ids),selectedArchetypeId:'22-crit'},'22')).toBe(false)
+    const c=['2087','1011','1004']
+    const offer=makeGameState({...ashe(ids.slice(0,2)),currentLevel:11,candidateAugmentIds:c,
+      cardSlots:makeDefaultCardSlots(c),
+      connectionMode:'simulator',simulatorScene:'level-7-pick'})
+    const row=computeLocalTacticalAdvice(data,offer,'22',{forHud:true}).situationalCandidates[0]
+    expect(row.routePreview?.style).toBe('AP')
+    expect(row.formation?.games).toBe(682)
+    expect(row.actionDirective).not.toMatch(/魔宗|冰霜之心/)
+    m.resg!.equipment['1373-2087'][0][1]=499
+    expect(matchesSpellCore(data,ashe(ids),'22')).toBe(false)
+    m.resg!.equipment['1373-2087'][0][1]=682
+    delete m.builds['2087']
+    expect(matchesSpellCore(data,ashe(ids),'22')).toBe(false)
   })
   it('checks single-card samples and does not mix overlapping cohorts',()=>{
     const data=view()

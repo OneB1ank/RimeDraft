@@ -17,6 +17,26 @@ export function routes({read,write,once,between,asset}) {
   formation?: { text:string; detail:string; games?:number }`])
   edit('src/shared/hudAdviceProjection.ts',['          purchases: advice.purchaseOptions,',
     '          purchases: advice.purchaseOptions,\n          formation: advice.formation,'])
+  edit('src/main/ai/playstyleEngine.ts',
+    s=>"import { matchesSpellCore } from './formationPlan'\n"+s,
+    ["    skill &&\n    (AD_CASTER_HERO_IDS.has(hero.id)",`    skill && !ultimateSealed && !adConversion && defaultStyle === 'AP' &&
+    matchesSpellCore(bundle,state,hero.id)
+  ) {
+    proposed = 'AP'
+    evidence.push('两张已选强化都有同英雄法术路线，也有双卡装备共现记录')
+  } else if (
+    skill &&
+    (AD_CASTER_HERO_IDS.has(hero.id)`])
+  // The pinned catalog describes cooldown refunds for 2087, not a bonus
+  // proportional to maximum mana. Avoid generating a tank/mana shopping list.
+  for (const file of ['augmentItemSynergy','augmentMechanicsIndex'])
+    edit('src/main/ai/'+file+'.ts',["'溢流', '大法师', '由心及物'", "'溢流', '由心及物'"])
+  edit('src/main/ai/augmentActionDirective.ts',
+    ['      ...augmentItemSynergy(bundle, { ...afterState, pickedAugmentIds: [ev.augmentId] }, style)',
+     '      ...(ev.formation?.games ? [] : augmentItemSynergy(bundle, { ...afterState, pickedAugmentIds: [ev.augmentId] }, style))'],
+    ["  const afterBoundState = state",`  if (ev.formation?.games && ev.routePreview)
+    return '路线 · ' + ev.routePreview.title.replace(/^若选【.*?】：/, '')
+  const afterBoundState = state`])
   edit('src/main/ai/augmentScoring.ts',
     s=>"import { previewFormation } from './formationPlan'\n"+s,
     ['      comboSample: result.comboSample,',`      formation: preview && !result.hasConflict && !state.selectedArchetypeId &&
