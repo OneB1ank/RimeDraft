@@ -38,7 +38,7 @@ type Props = {
   children: React.ReactNode
 }
 
-// One intrinsic grid row equalizes the cards as soon as React commits.
+// Shared grid tracks align the heading, main text and evidence footer.
 // Keep their centers independent of zoom and never poll the DOM.
 export function BadgeFrame({boxes, bottom, viewportW, viewportH, userScale, children}: Props) {
   const ref = useRef<HTMLDivElement>(null)
@@ -81,7 +81,7 @@ export function BadgeFrame({boxes, bottom, viewportW, viewportH, userScale, chil
     return () => observer.disconnect()
   }, [anchor, zoom, width, target, bottom, viewportH, viewportW])
   return <div ref={ref} data-rd-badge-row="" style={{
-    display: 'grid', gridTemplateColumns: 'minmax(0,1fr)',
+    display: 'grid', gridTemplateColumns: 'minmax(0,1fr)', gridTemplateRows: 'auto auto auto',
     position: 'absolute', top: anchor, left: 0, right: 0,
     transform: bottom ? undefined : 'translateY(-100%)',
     '--rd-width': width + 'px'

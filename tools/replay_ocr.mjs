@@ -88,7 +88,7 @@ registerHooks({
 })
 const {io,nativeImage}=await import('replay:ports')
 io.spell=(...args)=>dictionary('pinyin-pro').pinyin(...args)
-const {computeOcrCardBandCropRect,computeOcrTitleStripCropRect}=await import('replay:src/shared/layoutGeometry.ts')
+const {computeOcrCardBandCropRect,computeOcrTitleStripCropRect,computeGameAugmentCardBoxesForCount}=await import('replay:src/shared/layoutGeometry.ts')
 const {compileIconTemplate}=await import('replay:src/shared/iconMatcher.ts')
 const {cropBgraSubRegion}=await import('replay:'+ocr+'win32ScreenCapture.ts')
 const {recognizeFromCardBandBgra,resetAutoOcrVisualCache}=await import('replay:'+ocr+'cardBandRecognition.ts')
@@ -106,6 +106,12 @@ const scenarios={
   'hud-third-small':['2087','1011','1004'],
   'hud-third-1080':['2087','1011','1004'],
   'hud-third-1440':['2087','1011','1004'],
+  'ocr-silver-11-small':['1022','1046','1170'],
+  'ocr-gold-12-small':['1133','1071','1150'],
+  'ocr-prismatic-13-small':['1048','1115','1081'],
+  'ocr-silver-13-small':['1097','1087','1105'],
+  'ocr-gold-11-small':['1047','3118','1074'],
+  'ocr-prismatic-12-small':['1030','1225','1195'],
   'hud-formation':[],'hud-finish':[]
 }
 const frames=[]
@@ -180,8 +186,15 @@ if (!exe) {
           hotWindowKey:isAutoPoll?'fixture':'',startMs:Date.now(),sourceTag:'QA'})
         const slots=result.cardSlots.map(({slotIndex,augmentId})=>[slotIndex,augmentId])
         const correct=slots.filter(([i,id])=>expected[i]===id).length
+        // The renderer respects the measured slot ratio outside the simulator.
+        // Report the actual OCR center drift independently of layout checks.
+        const boxes=computeGameAugmentCardBoxesForCount(gameW,gameH,3)
+        const offsets=result.cardSlots.map(({slotIndex,xRatio})=>{
+          const frame=boxes[slotIndex]?.cardFrame
+          return frame ? +(xRatio*gameW-frame.x-frame.width/2).toFixed(2) : null
+        })
         const row={file:fx.name,hash:fx.hash,gameW,gameH,mode:isAutoPoll?'hot':'manual',retry,
-          expected:expected.length,correct,falseHits:slots.length-correct,slots,
+          expected:expected.length,correct,falseHits:slots.length-correct,slots,offsets,
           icons:result.iconMatchCount,confidence:result.iconConfidence,reason:result.diagnosticReason,calls}
         console.log(row.file,row.mode,retry?'retry':'control',correct+'/'+expected.length,
           'wrong',row.falseHits,'calls',calls.length)

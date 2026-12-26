@@ -60,11 +60,15 @@
           const ratePos=rate?.getBoundingClientRect()
           const gap=card ? Math.max(card.top-boxes[i].bottom, boxes[i].top-card.bottom) : -1
           return {x:card ? boxes[i].left+boxes[i].width/2-card.left-card.width/2 : null,
-            w:card?.width, gap, y:ratePos?.top, px:ratePos?.height,
+            w:card?.width, gap, y:ratePos?.top,
+            detail:el.querySelector('[data-hud-role="card-detail"]')?.getBoundingClientRect().top,
+            context:el.querySelector('[data-hud-role="single-context"]')?.getBoundingClientRect().top, px:ratePos?.height,
             value:rate?.innerText,count:count?.innerText,heading:el.querySelector('[data-rd-heading]')?.getBoundingClientRect().top}
         })
         const aligned=anchors.every((a,i)=>a.x!=null && Math.abs(a.x)<1 && Math.abs(boxes[i].width-a.w)<1 && a.gap>=0 &&
           Math.abs(a.y-anchors[0].y)<1 && Math.abs(a.heading-anchors[0].heading)<1 &&
+          Math.abs(a.context-anchors[0].context)<1 &&
+          (a.detail==null || Math.abs(a.detail-anchors.find(r=>r.detail!=null).detail)<1) &&
           a.px>0 && a.value?.endsWith('%') && a.count?.includes('场') &&
           ['top','bottom','width'].every(key=>Math.abs(boxes[i][key]-boxes[0][key])<1))
         const bad=boxes.some((b,i)=>b.left < -1 || b.top < -1 || b.right > innerWidth+1 ||
@@ -103,13 +107,13 @@
     }
     // Legacy small-font layout is a separate test fixture. Restore the
     // production renderer before any other screenshot or timing.
-    const legacy=async(file:string)=>{
+    const legacy=async(file:string,pixels=11)=>{
       const set=(enable:boolean)=>evaluate(hud,`(()=>{
         const nodes=[...document.querySelectorAll('[data-rd-sim-title]')]
         nodes.forEach(el=>{
           if(${enable}) {
             el.dataset.rdOrig=el.style.cssText
-            el.style.fontSize='11px'
+            el.style.fontSize='${pixels}px'
             el.style.fontWeight='700'
             el.style.lineHeight='normal'
           } else {
@@ -138,6 +142,20 @@
         offer(['1068'],[...candidates])
         await waitFor(hud,'document.querySelectorAll("[data-hud-card-slot]").length==='+candidates.length+' && '+lead+'?.includes('+JSON.stringify(baseAshe.augments[candidates[0]].name)+')')
         await capture(file,true)
+      }
+      // Hold out distinct titles from the small-type tuning set. The same
+      // renderer and matcher see these examples regardless of image access.
+      for(const [file,pixels,ids] of [
+        ['ocr-silver-11',11,['1022','1046','1170']],
+        ['ocr-gold-12',12,['1133','1071','1150']],
+        ['ocr-prismatic-13',13,['1048','1115','1081']],
+        ['ocr-silver-13',13,['1097','1087','1105']],
+        ['ocr-gold-11',11,['1047','3118','1074']],
+        ['ocr-prismatic-12',12,['1030','1225','1195']]
+      ] as const) {
+        offer(['1068'],[...ids])
+        await waitFor(hud,'document.querySelectorAll("[data-hud-card-slot]").length===3 && '+lead+'?.includes('+JSON.stringify(baseAshe.augments[ids[0]].name)+')')
+        await legacy(file,pixels)
       }
       sendDensity('detailed')
       offer(['1373','1068'],['2087','1011','1004'])

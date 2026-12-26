@@ -20,8 +20,8 @@ export function readability({read,write,asset,once,between}) {
             viewportW={viewportW} viewportH={viewportH}>
           {gameState.cardSlots.map((slot) => {`)
   positioned=between(positioned,'            const anchorY = badgeAtBottom', '            return (\n              <div\n                key={`aug-badge-', '')
-  positioned=between(positioned,'                  top: `\${anchorY}px`','                <SpatialCardBadge',`                  gridArea: '1 / 1', width: 'calc(var(--rd-width) + 2 * var(--rd-side, 0px))',
-                  position: 'relative', display: 'flex', minWidth: 0,
+  positioned=between(positioned,'                  top: `\${anchorY}px`','                <SpatialCardBadge',`                  gridArea: '1 / 1 / -1 / 2', width: 'calc(var(--rd-width) + 2 * var(--rd-side, 0px))',
+                  position: 'relative', display: 'grid', gridTemplateRows: 'subgrid', gridTemplateColumns: 'minmax(0,1fr)', minWidth: 0,
                   transform: 'translateX(-50%) scale(var(--rd-zoom, 1))',
                   transformOrigin: badgeAtBottom ? 'top center' : 'bottom center'
                 }}
@@ -55,11 +55,16 @@ export function readability({read,write,asset,once,between}) {
 [data-rd-name][data-rd-long] {
   font-size:13px;
   line-height:14px;
+}
+[data-rd-badge-row] [data-hud-density] {
+  display:grid;
+  grid-template-rows:subgrid;
+  grid-template-columns:minmax(0,1fr);
+  grid-row:1 / -1;
+}
+[data-rd-heading] [data-rd-name] {
   overflow-wrap:anywhere;
   text-wrap:balance;
-}
-[data-rd-badge-row]:has([data-rd-long]) [data-rd-heading] {
-  height:30px;
 }
 `)
   const dock=hud+'HudSimulatorDock.tsx'
@@ -115,15 +120,17 @@ export function readability({read,write,asset,once,between}) {
     // A single intrinsic row and identical padding keep the name and rate baselines aligned.
     s=between(s,'w-full rounded-[10px] px-2 ', '\${surfaceClass}', 'w-full min-w-0 flex flex-col rounded-[10px] px-2 py-1 ')
     s=s.replaceAll(' border-2 border-[#0AC8B9]', ' border border-[#0AC8B9] ring-1 ring-inset ring-[#0AC8B9]')
-    s=once(s,'<div className="flex items-center justify-between gap-1">','<div data-rd-heading="" className="flex h-[23px] items-center justify-between gap-1">')
+    s=once(s,'<div className="flex items-center justify-between gap-1">','<div data-rd-heading="" className="flex min-h-[23px] items-center justify-between gap-1">')
     s=once(s,'className="truncate text-[12px] leading-4 text-slate-200 border-t border-white/15 pt-0.5"',
-      'className="mt-auto truncate text-[12px] leading-4 text-slate-200 border-t border-white/15 pt-0.5"')
+      'className="min-w-0 truncate text-[12px] leading-4 text-slate-200 border-t border-white/15 pt-0.5"')
     s=once(s,'      data-hud-density={densityMode}', `      data-hud-density={densityMode}
       style={{paddingInline: 'calc(0.5rem + var(--rd-side, 0px))'}}`)
+    s=once(s,'      {detailed && (sample || ev.situationReasons[0] || ev.routePreview) && (',
+      '      </div>\n      {detailed && (sample || ev.situationReasons[0] || ev.routePreview) && (')
     // Long names can use two lines. Grow the entire heading row together.
     s=once(s,'            className={`leading-5 font-bold text-[#F8FAFC] truncate ${meta.name.length >= 9 ? \'text-[14px]\' : \'text-[15px]\'}`}',
       `            data-rd-name=""
-            data-rd-long={meta.name.length > 7 || ev.referenceOnly || ev.rerollAction === 'reroll' ? '' : undefined}
+            data-rd-long={meta.name.length >= 7 || ev.referenceOnly || ev.rerollAction === 'reroll' ? '' : undefined}
             className="min-w-0 font-bold text-[#F8FAFC] text-[15px] leading-5"`)
     // A low standalone rate and a poor relative rank are different things.
     s=once(s,'{ev.comparison && !isTrap && !ev.excluded && (','{ev.comparison && !ev.hasConflict && !ev.excluded && (')

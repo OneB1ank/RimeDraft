@@ -21,23 +21,28 @@ export function buildSmallTitles({bandBgra,bandRect:band,gameW,gameH,totalSlots,
   if (gameH<480 || gameH>800 || totalSlots===2 || !(iconScore>=.70)) return
   if (bandBgra.length!==band.width*band.height*4) return
   const boxes=computeGameAugmentCardBoxesForCount(gameW,gameH,totalSlots)
-  const scale=2,pad=24
+  // A little extra resolution helps short names in the narrow three-slot
+  // layout. Four slots keep the original image budget and geometry.
+  const magnify=totalSlots===3 && boxes[0].titleBand.height>=26
+  const scale=magnify ? 2.75 : 2
+  const trim=magnify ? 2 : 0
+  const pad=24
   const step=Math.round(gameH*GAME_CARD_STEP_BY_H*scale)
   const width=step*totalSlots
-  const height=boxes[0].titleBand.height*scale+2*pad
+  const height=Math.round((boxes[0].titleBand.height-2*trim)*scale)+2*pad
   if (width>2400 || height>160) return
   const sheet=Buffer.alloc(width*height*4,255)
   for (const box of boxes) {
     const rect=box.titleBand
     const inset=Math.round(rect.width*.1)
-    const x=rect.x+inset-band.x,y=rect.y-band.y,w=rect.width-2*inset,h=rect.height
+    const x=rect.x+inset-band.x,y=rect.y-band.y+trim,w=rect.width-2*inset,h=rect.height-2*trim
     if (x<0 || y<0 || w<24 || x+w>band.width || y+h>band.height) return
     const tile=Buffer.allocUnsafe(w*h*4)
     for (let row=0;row<h;row++) {
       const src=((y+row)*band.width+x)*4
       bandBgra.copy(tile,row*w*4,src,src+w*4)
     }
-    const inv=preprocessInvertedDarkOnWhiteBgra(tile,w,h,scale,pad)
+    const inv=preprocessInvertedDarkOnWhiteBgra(tile,w,h,scale,pad,magnify ? .64 : undefined)
     if (inv.width>step || inv.height!==height) return
     const left=Math.round((box.slotIndex+.5)*step-inv.width/2)
     for (let row=0;row<height;row++) {

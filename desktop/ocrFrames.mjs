@@ -26,6 +26,10 @@ export function preprocessRecoveryBgra(`)
 `)
   src=between(src,'  const sorted = [...gray].sort(', '  const p2 = at(0.02)', '  const at=bytePercentiles(gray)\n')
   src=once(src,'  const inverted = new Uint8Array(count)','  const inverted = gray')
+  // A packed, small-font title strip uses a higher cutoff to suppress
+  // the scaled border. Existing recovery passes keep their exact cutoff.
+  src=once(src,'  scale = 2,\n  pad = 24\n)', '  scale = 2,\n  pad = 24,\n  contrastRatio = 0.44\n)')
+  src=once(src,'p2 + contrastSpan * 0.44','p2 + contrastSpan * contrastRatio')
   write(path,src)
   const worker='src/main/ocr/tesseractOcrAdapter.ts'
   let code=read(worker)

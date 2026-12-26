@@ -21,12 +21,15 @@ const good:ParsedOcrPass={totalSlots:3,matchedIds:['1011','1004'],slotMap:new Ma
   avgConf:1,slotOffsetsByStep:{1:0,2:1},rawLines:['你摸不到','回归基本功']}
 
 it('packs 3 and 4 small titles without changing the original capture or slot centers',()=>{
-  for(const input of [make(),make(4),make(4,1280,800),make(3,1024,576)]) {
+  for(const input of [make(),make(4),make(4,1280,800),make(3,1024,576),make(3,1280,800),make(3,800,480)]) {
     const before=Buffer.from(input.bandBgra)
     const packed=buildSmallTitles(input)!
     expect(packed.sheet.length).toBe(packed.width*packed.height*4)
     expect(packed.width).toBeLessThanOrEqual(2400)
-    expect(packed.geometry.stripOriginX+packed.width/4).toBeCloseTo(input.gameW/2)
+    expect(packed.height).toBeLessThanOrEqual(160)
+    const scale=packed.geometry.stripScale
+    expect(scale).toBe(input.totalSlots===3 && input.gameH>=576 ? 2.75 : 2)
+    expect(packed.geometry.stripOriginX+packed.width/(2*scale)).toBeCloseTo(input.gameW/2)
     expect(packed.sheet[0]).toBe(255)
     expect(input.bandBgra.equals(before)).toBe(true)
   }

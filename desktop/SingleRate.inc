@@ -6,6 +6,7 @@
           </div>
         )}
       </div>
+      <div className="min-w-0">
       <div data-hud-role="single-context" className="flex h-[18px] justify-between items-center gap-1 text-[11px] tabular-nums leading-4">
         {statistics && !ev.excluded && (
           <span data-hud-role="single-games" className={statistics.lowSample || ev.lowSampleRelative ? 'text-amber-200' : 'text-slate-300'}>
