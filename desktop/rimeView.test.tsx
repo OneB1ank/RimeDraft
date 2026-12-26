@@ -9,6 +9,7 @@ import { restoreGuide } from '../src/renderer/src/hooks/sleepState'
 import { CardEvidence } from '../src/renderer/src/components/CardEvidence'
 import { nextAugments } from '../src/renderer/src/components/nextAugments'
 import { FormationPanel } from '../src/renderer/src/components/FormationPanel'
+import { kitText, componentText } from '../src/shared/itemText'
 import { SpatialCardBadge } from '../src/renderer/src/features/hud/components/SpatialCardBadge'
 import type { SituationalAugmentEval } from '@shared/types'
 import type { MayhemGuide } from '@shared/mayhem'
@@ -27,6 +28,14 @@ it('separates an exact small triple from equipment without arrows or ordering cl
   expect(html).not.toContain('lucide-chevron-right')
   expect(renderToStaticMarkup(<FormationPanel data={data} selected={['2087','1206']}
     augments={seed.augments} items={seed.items}/>)).toBe('')
+})
+it('keeps the partner, actual pieces and gold visible in the badge and shopping row',()=>{
+  const row='配缩小引擎共现 · 帝国指令 + 残疫 + 视界专注'
+  expect(kitText(row,'缩小引擎')).toBe('共现·帝国指令+残疫+视界专注')
+  expect(kitText(row,'循环往复')).toBe('配缩小引擎共现·帝国指令+残疫+视界专注')
+  expect(kitText('推演 · 残疫 → 视界专注',undefined)).toBe('推演·残疫→视界专注')
+  const book={name:'恶魔法典',itemId:'3108',cost:850}
+  expect(componentText([book,book,{...book,cost:400}])).toBe('恶魔法典 ×2 1700 金 + 恶魔法典 400 金')
 })
 it('reserves compact space for measured lead choices and suppresses conflicts',()=>{
   const card:SituationalAugmentEval={

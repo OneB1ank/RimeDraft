@@ -71,6 +71,24 @@
       assert.doesNotMatch(third,/冰霜之心|魔宗/)
       for (const name of ['帝国指令','残疫','视界专注','682场']) assert.ok(third.includes(name),third)
       await capture('hud-third',true)
+      // A maximized 720p desktop can mask problems in the usual wide layouts.
+      // Use the real renderer and restore the initial size before shopping.
+      if(process.env.RD_IMAGE_CHECK==='1') {
+        const [presetW,presetH]=hud.getContentSize()
+        const resize=async (w:number,h:number)=>{
+          hud.setContentSize(w,h)
+          await waitFor(hud,'innerWidth==='+w+' && innerHeight==='+h)
+          await wait(180)
+        }
+        try {
+          for (const [w,h] of [[1920,1080],[2560,1440]]) {
+            await resize(w,h)
+            await capture('hud-third-'+h,true)
+          }
+        } finally {
+          await resize(presetW,presetH)
+        }
+      }
       shop([])
       await waitFor(hud,"document.querySelector('[aria-label=展开出装]')")
       await evaluate(hud,"document.querySelector('[aria-label=展开出装]').click()")

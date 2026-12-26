@@ -30,6 +30,22 @@ export function native({read,write,once,asset}) {
         document.dispatchEvent(new CustomEvent('rimedraft:park',{detail}))
         return detail.controls
       })()\`),null,'Never unload a settings form')`)
+  s="import {dictionaryLoaded,toPinyinIndex} from '../../src/shared/pinyin'\n"+s
+  s=once(s,"    await profile('overview')",`    results.dictionaryAtOverview=dictionaryLoaded()
+    await profile('overview')`)
+  s=once(s,"    await profile('tray')",`    await profile('tray')
+    const wasLoaded=dictionaryLoaded()
+    const startSpelling=performance.now()
+    const first=toPinyinIndex('大法师')
+    const coldMs=performance.now()-startSpelling
+    assert.equal(first.full,'dafashi')
+    assert.equal(first.initials,'dfs')
+    assert.ok(dictionaryLoaded())
+    results.dictionary={wasLoaded,coldMs}
+    console.log('RD_DICTIONARY',JSON.stringify([results.dictionaryAtOverview,results.dictionary]))
+    await profile('trayWithDictionary')`)
+  s=once(s,"    checks.push({\n      name,\n      status: 'failed',",
+    "    console.error('RD_CHECK_FAILURE',name,String(error))\n    checks.push({\n      name,\n      status: 'failed',")
   s=once(s,'}, 165_000)','}, 230_000)')
   write(file,s)
   const launch='scripts/run-native-smoke.mjs'

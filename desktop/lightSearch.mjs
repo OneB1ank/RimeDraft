@@ -1,4 +1,4 @@
-// Leave the full dictionary in the main process for OCR. The guide and HUD
+// Load the full dictionary only on demand in the main process. The guide and HUD
 // use a small index plus the original query matcher, without pinyin-pro.
 export function lightSearch({read,write,once,between,asset,assert,pinyin}) {
   const index=Object.create(null)
@@ -10,7 +10,16 @@ export function lightSearch({read,write,once,between,asset,assert,pinyin}) {
     index[name]={full:convert({}),initials:convert({pattern:'first'})}
   }
   assert.ok(Object.keys(index).length>100)
-  const matcher=read('src/shared/pinyin.ts')
+  // The two main entry points (app and native verification) are CommonJS.
+  // Keep the exact dictionary and matching semantics for unfamiliar names
+  // and noisy OCR. Exact matches and the built-in catalog never need it.
+  const dict='src/shared/pinyin.ts'
+  let matcher=once(read(dict),"import { pinyin } from 'pinyin-pro'",`declare const require:(id:'pinyin-pro')=>typeof import('pinyin-pro')
+let dictionary:typeof import('pinyin-pro')|undefined
+export function dictionaryLoaded(){ return dictionary!==undefined }`)
+  matcher=once(matcher,'  const full = pinyin(cleaned,',`  const {pinyin}=(dictionary ??= require('pinyin-pro'))
+  const full = pinyin(cleaned,`)
+  write(dict,matcher)
   const start=matcher.indexOf('export function matchesSearchQuery(')
   assert.ok(start>=0)
   write('src/shared/itemIndex.ts',once(asset('itemIndex.ts'),'__ITEM_SPELLINGS__',JSON.stringify(index))+

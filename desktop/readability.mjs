@@ -26,6 +26,9 @@ export function readability({read,write,asset,once}) {
   modify('HudFountainRoadmap','componentText',s=>{
     s=once(s,"plan.recommendedComponents.map((v) => v.name + ' ' + v.cost).join(' + ')",
       "componentText(plan.recommendedComponents)")
+    s=once(s,'<span className="truncate">{advice.formation.label}</span>',
+      '<span className="min-w-0 whitespace-normal">{advice.formation.label}</span>')
+    s=once(s,'min-w-0 truncate font-bold text-[#5CF2E5]', 'min-w-0 whitespace-normal font-bold text-[#5CF2E5]')
     s=once(s,'      <div\n        data-hud-role="fountain-key-tags"',
       '      {(uniqueTags.length>0 || advice.fountainRationale) && <div\n        data-hud-role="fountain-key-tags"')
     return once(s,'      </div>\n      {(routes.length > 0', '      </div>}\n      {(routes.length > 0')
@@ -49,7 +52,7 @@ export function readability({read,write,asset,once}) {
     s=s.replaceAll('>{ev.routePreview.title}</div>',">{ev.routePreview.title.replace(/^若选【.*?】：/, '路线 · ')}</div>")
     s=once(s,'{formation && (detailed || (isBest && !!formation.games)) && (','{showKit && formation && (')
     s=once(s,'<span className="min-w-0 truncate">{formation.text}</span>',
-      '<span className="min-w-0 truncate" data-rd-kit="">{equipmentText}</span>')
+      '<span className="min-w-0 whitespace-normal text-balance leading-[14px]" data-rd-kit="">{equipmentText}</span>')
     s=once(s,'    ? (combo.partial ? \'仅\' : \'\') + size + (ev.comboName && !small ? \'联动\' : \'\')',
       "    ? (combo.partial ? '仅'+size : size + (ev.comboName && !small ? '联动' : ''))")
     s=once(s,'data-hud-role="observed-sample"',`data-hud-role="observed-sample" title={combo?.source ?? 'ARAMKit'}`)

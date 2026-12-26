@@ -2,7 +2,7 @@ import { knownItem, type IndexedItem } from '@shared/itemIndex'
 import { toPinyinIndex } from '@shared/pinyin'
 import type { ItemMeta } from '@shared/types'
 
-// Handle names introduced by catalog refreshes using the already loaded
+// Handle names introduced by catalog refreshes using the on-demand
 // main-process dictionary. No extra IPC, disk writes, or persistent copy.
 const cache=new WeakMap<ItemMeta,NonNullable<IndexedItem['rdSpelling']>>()
 

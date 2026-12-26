@@ -15,7 +15,9 @@ export function componentText(parts:readonly {itemId?:string;name:string;cost:nu
 // The active partner is named immediately above. Never shorten a set
 // associated with a different partner to make it appear to be the same.
 export function kitText(text:string,partner:string|undefined) {
-  if (!partner || !text.startsWith('配'+partner)) return text
-  const rest=text.slice(1+partner.length)
-  return /^(?:共现|补强) · /.test(rest) ? rest : text
+  const rest=partner && text.startsWith('配'+partner) ? text.slice(1+partner.length) : ''
+  const line=/^(?:共现|补强) · /.test(rest) ? rest : text
+  // The desktop guide and tooltip retain the full original. On 720p a
+  // compact separator avoids losing the final item or the observation count.
+  return line.replaceAll(' + ','+').replaceAll(' → ','→').replace(' · ','·')
 }
