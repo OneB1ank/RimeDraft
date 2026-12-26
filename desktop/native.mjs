@@ -16,6 +16,7 @@ export function native({read,write,once,asset}) {
   s=once(s,"  await check(\n    'CN stats privacy UI",asset('linkCheck.inc')+"\n  await check(\n    'CN stats privacy UI")
   const choiceLoop="      for(const id of ['1373','1068']){"
   s=once(s,choiceLoop,asset('choiceCheck.inc')+'\n'+choiceLoop)
+  s=once(s,"  broadcastGameState,","  broadcastCatalogUpdated,\n  broadcastGameState,")
   s=once(s,"import { createSimulatorScene }","import { createSimulatorScene, makeDefaultCardSlots }")
   const next="  await check(\n    'unknown connected mode clears live HUD"
   s="import {computeOcrCardBandCropRect,computeOcrTitleStripCropRect} from '@shared/layoutGeometry'\n"+

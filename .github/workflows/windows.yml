@@ -151,6 +151,8 @@ jobs:
           Copy-Item "$base/resources/native/rimedraft-ocr.exe" ../dist/rimedraft-ocr.exe
           $exe = Get-Item "$base/RimeDraft.exe"
           if ($exe.VersionInfo.ProductName -ne 'RimeDraft') { throw 'Incorrect product' }
+          pnpm exec electron ../tools/verify_desktop.cjs
+          if ($LASTEXITCODE) { throw 'Packaged dependencies and identity' }
           Copy-Item release/RimeDraft-Portable-0.2.0.exe ../dist/
           $hash = Get-FileHash ../dist/RimeDraft-Portable-0.2.0.exe
           Write-Output "Windows portable SHA256 $($hash.Hash)"

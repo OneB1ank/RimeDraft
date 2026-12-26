@@ -26,7 +26,6 @@
 
   await check('Champion, selected cards and filter survive a second hibernation',async()=>{
     const base=baseAshe
-    syncService.getHeroBundle=withAshe
     try {
       main.setContentSize(1440,900)
       const hero=base.heroes['22'].name
@@ -41,9 +40,48 @@
       const button=`[...document.querySelectorAll('[data-hb-index][title]')].find(b=>b.title.startsWith(${filter}+' · '))`
       await waitFor(main,button)
       await evaluate(main,button+'.click()')
+      await waitFor(main,'document.querySelector(".hb-guide h1")?.innerText==='+filter)
       const tab=`[...document.querySelectorAll('.hb-guide-tabs [role=tab]')].find(b=>b.innerText==='联动查询')`
       await waitFor(main,tab)
       await evaluate(main,tab+'.click()')
+      await check('Base mode separates single rates and transfers the two picks on local catalog activation',async()=>{
+        const basic="document.querySelector('.rd-base')"
+        await waitFor(main,basic+'?.querySelector(".hb-next-row")')
+        const message=await evaluate<string>(main,basic+'.innerText')
+        assert.ok(message.includes('单卡参考') && message.includes('导入本地扩展'),message)
+        assert.doesNotMatch(message,/组合胜率|三卡胜率|实测组合/)
+        const findBasic=async(id:string,q:string,count:number)=>{
+          await evaluate(main,`(()=>{
+            const box=document.querySelector('.rd-base input')
+            Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(box,${JSON.stringify(q)})
+            box.dispatchEvent(new Event('input',{bubbles:true}))
+          })()`)
+          const option=`[...document.querySelectorAll('.rd-base .hb-choices button')].find(b=>b.title.startsWith(${JSON.stringify(base.augments[id].name)}+' · '))`
+          await waitFor(main,option)
+          await evaluate(main,option+'.click()')
+          await waitFor(main,'document.querySelectorAll(".rd-base .hb-selected button").length==='+count)
+        }
+        await findBasic('1373',base.augments['1373'].pinyinInitials,1)
+        await findBasic('1068',base.augments['1068'].name,2)
+        const rare='document.querySelectorAll(".rd-base .hb-rounds button")[1]'
+        await evaluate(main,rare+'.click()')
+        await waitFor(main,rare+'?.ariaPressed==="true"')
+        const checkRows=await evaluate<string[]>(main,'[...document.querySelectorAll(".rd-base .hb-next-row")].map(n=>n.innerText)')
+        assert.ok(checkRows.length>0 && checkRows.every(v=>v.includes('场') && v.includes('%')),JSON.stringify(checkRows))
+        console.log('RD_BASE_ROWS',JSON.stringify(checkRows))
+        await settleImages(main)
+        await writeFile(join(reportDir,'base-links.png'),(await main.webContents.capturePage()).toPNG())
+        // Trigger the same catalog notification the app sends after a successful
+        // import, without opening a file picker or moving any real extension.
+        syncService.getHeroBundle=withAshe
+        broadcastCatalogUpdated()
+        await waitFor(main,'document.querySelector(".rd-formation [data-rd-trio]")')
+        await waitFor(main,'document.querySelectorAll(".hb-selected button").length===2')
+        await waitFor(main,'document.querySelectorAll(".hb-next-panel .hb-rounds button")[1]?.ariaPressed==="true"')
+        await evaluate(main,'document.querySelector(".hb-next-panel .hb-rounds button").click()')
+        await evaluate(main,'document.querySelector(".hb-source-header button").click()')
+        await waitFor(main,'document.querySelectorAll(".hb-selected button").length===0')
+      })
       for(const id of ['1373','1068']){
         const pick=`[...document.querySelectorAll('.hb-choices button')].find(b=>b.title.startsWith(${JSON.stringify(base.augments[id].name)}+' · '))`
         await waitFor(main,pick)

@@ -58,6 +58,20 @@ export function useGuideField<T>(name: string, initial: T | (() => T)) {
   return [value, setValue] as const
 }
 
+// Capture before the catalog refresh unmounts the basic guide. The caller
+// may resume only after the same hero loads with real combination data.
+// No previous results, game state or preferences cross the refresh.
+export function captureBaseQuery(hero:string|null, augments:object) {
+  if (!hero || values.get('tab:'+hero)!=='explore' || values.has('view:'+hero)) return
+  const ids=values.get('selected:'+hero)
+  if (!Array.isArray(ids) || ids.length>2 || !ids.every(id=>typeof id==='string' && Object.hasOwn(augments,id))) return
+  const copy=[...new Set(ids)]
+  const tier=values.get('tier:'+hero)
+  return ()=>{
+    restored={['tab:'+hero]:'explore',['selected:'+hero]:copy,['tier:'+hero]:tier}
+  }
+}
+
 export function useGuideSleep(ready: boolean, id: string | null) {
   useLayoutEffect(() => {
     if (!ready || !id || typeof document === 'undefined') return
@@ -78,7 +92,7 @@ export function useGuideSleep(ready: boolean, id: string | null) {
     if (!positions) restored = Object.create(null)
     const park = (e: Event) => {
       if (!document.querySelector('.hb-guide') || document.querySelector(
-        '[role="dialog"],[role="alertdialog"],[data-shortcut-recording="true"],.hb-purchases,.hb-community-toggle[aria-expanded="true"],.rd-formation details[open]'
+        '[role="dialog"],[role="alertdialog"],[data-shortcut-recording="true"],.hb-purchases,.hb-community-toggle[aria-expanded="true"],.rd-formation details[open],.rd-base[aria-busy="true"]'
       )) return
       const toggle=document.querySelector<HTMLElement>('.hb-toggle-picker[aria-expanded="true"]')
       if (toggle?.getClientRects().length) return

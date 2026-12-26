@@ -4,7 +4,33 @@ export function catalog({read,write,asset,once,between}) {
   const components='src/renderer/src/components/'
   const patch=(path,fn)=>write(components+path,fn(read(components+path)))
   write(components+'ChoiceWindow.tsx',asset('ChoiceWindow.tsx'))
+  write(components+'BaseLinks.tsx',asset('BaseLinks.tsx'))
+  patch('HeroGuide.tsx',s=>{
+    s="import { BaseLinks } from './BaseLinks'\n"+s
+    s=once(s,"(activeTab === 'explore' && !guide.mayhem)","(activeTab === 'explore' && !enhanced)")
+    s=once(s,'{guide.mayhem && <TabsTrigger value="explore">','{enhanced && <TabsTrigger value="explore">')
+    return once(s,"      ) : resolvedTab === 'augments' ? (",`      ) : resolvedTab === 'explore' ? (
+        <BaseLinks key={hero.id} guide={guide} augments={augments} onOpen={onOpenInAugmentDex} />
+      ) : resolvedTab === 'augments' ? (`)
+  })
+  const bootstrap='src/renderer/src/hooks/useWorkspaceBootstrap.ts'
+  let hook=once(read(bootstrap),'import { restoreGuide }','import { restoreGuide, captureBaseQuery }')
+  hook=once(hook,'    setHeroGuide(null)','    const resume=captureBaseQuery(selectedHeroId,augments)\n    setHeroGuide(null)')
+  hook=once(hook,'        if (guide?.hero.id === selectedHeroId) setHeroGuide(guide)',`        if (guide?.hero.id === selectedHeroId) {
+          if (guide.mayhem) resume?.()
+          setHeroGuide(guide)
+        }`)
+  write(bootstrap,hook)
   patch('GuideOverview.tsx',s=>{
+    s=once(s,'      <div className="hb-notes">',`      {!data && guide.samples && <section className="hb-section hb-featured">
+        <div className="hb-section-heading">
+          <div><h2>下一张选什么</h2><small>按已选强化排除冲突，查看同英雄单卡表现</small></div>
+          <button type="button" onClick={() => onExplore()} className="hb-link">
+            联动查询 <ArrowRight size={15} />
+          </button>
+        </div>
+      </section>}
+      <div className="hb-notes">`)
     s=once(s,'  matchingCombos,','  featuredCombos,')
     s=between(s,'  const combos = data ? matchingCombos(data, [])','  return (',
       '  const featured = useMemo(()=>data ? featuredCombos(data) : [],[data])\n')
@@ -101,5 +127,12 @@ export function matchingCombos(`))
 .rd-choices .hb-blank { grid-column:1/-1; }
 .rd-groups { gap:.32rem; flex-wrap:wrap; padding:0 0 .6rem; }
 .rd-groups small { margin-left:auto; }
+.rd-base .rd-origin { color:var(--hb-quiet); font-size:.76rem; }
+.rd-base .hb-selected p { font-size:.76rem; line-height:1.55; color:var(--hb-quiet); }
+.rd-base .hb-lab-results { display:flex; flex-direction:column; gap:.8rem; }
+.rd-base .hb-section { flex-shrink:0; }
+.rd-base .rd-import .hb-link { color:var(--hb-pop); background:#18333e; }
+.rd-base .rd-import .hb-link:disabled { color:var(--hb-quiet); }
+@container guide (max-width:640px) { .rd-base .rd-origin { display:none; } }
 `)
 }

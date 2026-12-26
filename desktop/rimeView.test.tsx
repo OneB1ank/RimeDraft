@@ -10,7 +10,8 @@ import { nextAugments } from '../src/renderer/src/components/nextAugments'
 import { FormationPanel } from '../src/renderer/src/components/FormationPanel'
 import { kitText, componentText } from '../src/shared/itemText'
 import { SpatialCardBadge } from '../src/renderer/src/features/hud/components/SpatialCardBadge'
-import type { SituationalAugmentEval } from '@shared/types'
+import { BaseLinks, baseChoices } from '../src/renderer/src/components/BaseLinks'
+import type { HeroAugmentStat, HeroDetailGuide, SituationalAugmentEval } from '@shared/types'
 import type { MayhemGuide } from '@shared/mayhem'
 
 const seed=mayhemFixture()
@@ -88,4 +89,34 @@ it('chooses the most played observations without sorting full catalogs or mounti
   const html=renderToStaticMarkup(<ChoiceWindow cards={cards} filter="all">{id=><button>{id}</button>}</ChoiceWindow>)
   expect(cards.length).toBeGreaterThan(100)
   expect(html.match(/<button/g)?.length).toBe(24)
+})
+
+it('shows only compatible single-card counts without a local joint sample',()=>{
+  const ids=['2087','1205','1206','1004','1011','1068','1373']
+  const ranks:HeroAugmentStat[]=ids.map(augmentId=>({
+    augmentId,games:8000,wins:4000,rawWinRate:.5,smoothedWinRate:.5,deltaWinRate:0,pickShare:.1,
+    lowSample:augmentId==='1373',verdict:augmentId==='1068'?'TRAP':'A',verdictLabel:''
+  }))
+  const guide:Pick<HeroDetailGuide,'hero'|'augments'|'samples'>={
+    hero:seed.heroes['22'],augments:ranks,
+    samples:{patch:'16.24',modeLabel:'常规',snapshotAt:'2026-12-23',highAugments:[],partial:false,
+      items:[],spells:[],augments:[
+        ['1206',2999,2998],['1004',4000,4001],['1011',3000,1550],['2087',8000,5200],
+        ['2087',8000,5200],['1068',30000,28000],['1373',9000,8900],['1205',4500,2520]
+      ]}
+  }
+  const choices=(...ids:string[])=>baseChoices(guide,seed.augments,ids)
+  expect(choices().rows.map(row=>row.card.id)).toEqual(['2087','1205','1011'])
+  expect(choices('1004').rows.map(row=>row.card.id)).not.toContain('1011')
+  expect(choices('1206').rows.map(row=>row.card.id)).not.toContain('1205')
+  expect(choices('1011','1004')).toEqual({conflict:'ultimate',rows:[]})
+  expect(choices('1206','1205')).toEqual({conflict:'conversion',rows:[]})
+  expect(choices('bad').rows).toEqual([])
+  expect(choices('1373','1373').rows).toEqual([])
+  expect(choices('1373','1068').rows[0]).toMatchObject({rate:.65,games:8000,theme:'技能急速'})
+  expect(baseChoices(guide,seed.augments,['1068'],'silver').rows.map(r=>r.card.id)).toEqual(['1205'])
+  expect(baseChoices({...guide,samples:undefined},seed.augments,[]).rows).toEqual([])
+  const html=renderToStaticMarkup(<BaseLinks guide={guide} augments={seed.augments} onOpen={()=>{}}/>)
+  for(const label of ['单卡参考','导入本地扩展','65.00%','8,000','3,000','已排除明确冲突']) expect(html).toContain(label)
+  expect(html).not.toMatch(/组合胜率|三卡胜率|双卡胜率|实测组合|77\.53%/)
 })
