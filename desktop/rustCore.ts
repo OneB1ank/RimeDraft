@@ -6,6 +6,7 @@ import type { SeedBundle, SituationalAugmentEval } from '@shared/types'
 type Sample = NonNullable<SituationalAugmentEval['comboSample']>
 type Candidate = { row: ComboObservation; source: Sample['source']; prior: number; key: string }
 type Kernel = {
+  reverse: (data: Uint32Array, size: number, cards: number, out: Uint32Array) => number
   guides: (buffer: Float64Array, length: number, base: number) => number
   joint: (input: Float64Array, length: number, output: Float64Array) => number
 }
@@ -21,8 +22,9 @@ function kernel(): Kernel {
     ? join(process.resourcesPath, 'native', 'rimedraft.dll')
     : resolve('resources', 'native', 'rimedraft.dll')
   const library = nodeRequire('koffi').load(file)
-  if (library.func('uint32_t rd_abi(void)')() !== 1) throw Error('RimeDraft ABI mismatch')
+  if (library.func('uint32_t rd_abi(void)')() !== 2) throw Error('RimeDraft ABI mismatch')
   core = {
+    reverse: library.func('int32_t rd_reverse(const uint32_t *data, uint32_t size, uint32_t cards, _Out_ uint32_t *out)'),
     guides: library.func('int32_t rd_guides(_Inout_ double *data, uint32_t count, double base)'),
     joint: library.func('int32_t rd_joint(const double *data, uint32_t count, _Out_ double *output)')
   }
@@ -99,4 +101,50 @@ export function jointScores(data: MayhemObservations, id: string, partners: read
   }
   const secondary = result[1] < 0 ? undefined : sample(result[1])
   return {sample:sample(result[0]),secondary,points:result[2],calibrated:!!result[3],highlight:!!result[4]}
+}
+
+type Rows = SeedBundle['heroAugments']
+type Directory = { heroes: string[], keys: Map<string,number>, spans: Uint32Array }
+const reverseCache = new WeakMap<Rows,Directory>()
+
+function transpose(rows: Rows): Directory {
+  const heroes = Object.keys(rows)
+  let capacity=0
+  for (const id of heroes) capacity+=rows[id].length
+  if (capacity>1048576 || heroes.length>65535) throw Error('Unexpected hero table size')
+  const input=new Uint32Array(2*capacity)
+  const keys=new Map<string,number>()
+  let n=0
+  for(let h=0; h<heroes.length; h++) {
+    const list=rows[heroes[h]]
+    if(list.length>65535) throw Error('Unexpected guide size')
+    for(let i=0; i<list.length; i++) {
+      const id=list[i][0]
+      let key=keys.get(id)
+      if(key===undefined){key=keys.size;keys.set(id,key)}
+      input[n++]=key
+      input[n++]=(h<<16)|i
+    }
+  }
+  const spans=new Uint32Array(keys.size+1+capacity)
+  if(capacity && kernel().reverse(input,capacity,keys.size,spans)) throw Error('Invalid reverse input')
+  const table={heroes,keys,spans}
+  reverseCache.set(rows,table)
+  return table
+}
+
+export function* reverseHits(rows: Rows,id: string){
+  const {heroes,keys,spans}=reverseCache.get(rows) ?? transpose(rows)
+  const key=keys.get(id)
+  if(key===undefined) return
+  const base=keys.size+1
+  let last=-1
+  for(let i=spans[key]; i<spans[key+1]; i++) {
+    const index=spans[base+i]
+    const hero=index>>>16
+    if(hero===last) continue // Same semantics as Array.find for duplicate rows.
+    last=hero
+    const heroId=heroes[hero]
+    yield [heroId,rows[heroId][index&65535]] as const
+  }
 }

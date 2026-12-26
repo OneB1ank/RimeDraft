@@ -52,10 +52,10 @@
       })
       await new Promise(done=>setTimeout(done,300))
     }
-    const record={switched,reverse,heroes:ids.length,firstGuideWaitMs:initial,
+    const record={switched,reverse,heroes:ids.length,resizeAndPaintMs:initial,
       p50:times[Math.floor(times.length*0.5)],p95:times[Math.floor(times.length*0.95)],samples:samples.slice(1)}
     await writeFile(join(reportDir,'metrics.json'),JSON.stringify(record,null,2))
     console.log('Guide checks',JSON.stringify(record))
-    main.hide()
     main.setContentSize(1280,720)
+    await waitFor(main,'window.innerWidth===1280')
   })

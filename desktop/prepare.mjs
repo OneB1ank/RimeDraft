@@ -26,7 +26,7 @@ if(process.argv[2] === 'baseline'){
   assert.equal(git('status','--porcelain','--untracked-files=no'),'')
   const measure=readFileSync(join(root,'desktop','measure.inc'),'utf8')
   let test = read(smoke)
-  test=once(test, "  await check(\n    'titlebar controls",measure+"\n  await check(\n    'titlebar controls")
+  test=once(test, "  await check(\n    'CN stats privacy UI",measure+"\n  await check(\n    'CN stats privacy UI")
   write(smoke,test)
   process.exit(0)
 }
@@ -71,7 +71,9 @@ guide=once(guide,'  const tempStats = rawRows','  const scores = guideScores(bun
 guide=once(guide,'.map(([augId, games, wins, lowSampleNum]) => {','.map(([augId, games, wins, lowSampleNum], index) => {')
 guide=between(guide,'      const provisional = bundle.provisionalAugments','      const boundRaw =',
   '      const swr = scores[index * 7 + 5]\n      const delta = scores[index * 7 + 6]\n')
-write(synergy,"import { guideScores } from './rustCore'\n"+guide)
+guide=between(guide,'  for (const [heroId, rows] of Object.entries(bundle.heroAugments)) {','    const [, games, wins] = hit',
+  '  for (const [heroId, hit] of reverseHits(bundle.heroAugments, augmentId)) {\n    const hero=bundle.heroes[heroId]\n    if (!hero) continue\n')
+write(synergy,"import { guideScores, reverseHits } from './rustCore'\n"+guide)
 
 const evidence='src/main/ai/mayhemEvidence.ts'
 let joint=read(evidence)

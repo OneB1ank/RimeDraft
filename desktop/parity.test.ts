@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
-import { buildHeroDetailGuide as guide } from '../src/main/data/synergyEngine'
-import { buildHeroDetailGuide as original } from '../src/main/data/synergyEngine.original'
+import { buildHeroDetailGuide as guide, buildAugmentReverseDetail as reverse } from '../src/main/data/synergyEngine'
+import { buildHeroDetailGuide as original, buildAugmentReverseDetail as oldReverse } from '../src/main/data/synergyEngine.original'
 import { jointObservation as joint } from '../src/main/ai/mayhemEvidence'
 import { jointObservation as reference } from '../src/main/ai/mayhemEvidence.original'
 import type { SeedBundle } from '@shared/types'
@@ -40,3 +40,19 @@ it('double and triple choices preserve Plus evidence, labels and conflict handli
   }
   expect(calls).toBe(1260)
 })
+
+it('all augment reverse lookups match Plus, including equal-score ordering',()=>{
+  const data: SeedBundle=JSON.parse(readFileSync('resources/seed-data/seed-bundle.json','utf8'))
+  const ids=Object.keys(data.augments)
+  for(const id of ids) expect(reverse(data,id)).toEqual(oldReverse(data,id))
+  function sample(fn:typeof reverse){
+    const times=[]
+    for (let run=0;run<3;run++) {
+      const start=performance.now()
+      for(const id of ids) fn(data,id)
+      times.push(performance.now()-start)
+    }
+    return times
+  }
+  console.log('Full reverse passes, ms',JSON.stringify({count:ids.length,plus:sample(oldReverse),rust:sample(reverse)}))
+},30000)

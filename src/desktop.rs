@@ -6,7 +6,7 @@ const MAX_ROWS: usize = 16_384;
 
 #[unsafe(no_mangle)]
 pub extern "C" fn rd_abi() -> u32 {
-    1
+    2
 }
 
 /// Each row contains wins, games, provisional wins, provisional games,
@@ -202,4 +202,56 @@ mod tests {
         assert_eq!(select(&[])[0], -1.);
         assert_eq!(unsafe { rd_guides(std::ptr::null_mut(), 1, 0.5) }, -1);
     }
+}
+
+/// Transpose (card, packed hero/row) to compact ordered spans by card.
+/// Preserves source order, including ties. Storage is limited to one u32 per hit
+/// plus one offset per card, without pinning a second copy of any guide.
+/// # Safety
+/// Input points to 2 * n u32, output to cards + 1 + n u32, disjoint and aligned.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn rd_reverse(
+    input: *const u32,
+    n: u32,
+    cards: u32,
+    output: *mut u32,
+) -> i32 {
+    if input.is_null() || output.is_null() || n > 1_048_576 || cards > 65_535 {
+        return -1;
+    }
+    let rows = unsafe { slice::from_raw_parts(input, 2 * n as usize) };
+    let result = unsafe { slice::from_raw_parts_mut(output, cards as usize + 1 + n as usize) };
+    let (offsets, table) = result.split_at_mut(cards as usize + 1);
+    offsets.fill(0);
+    for pair in rows.chunks_exact(2) {
+        if pair[0] >= cards {
+            return -2;
+        }
+        offsets[pair[0] as usize + 1] += 1;
+    }
+    for i in 1..offsets.len() {
+        offsets[i] += offsets[i - 1];
+    }
+    let mut next = offsets.to_vec();
+    for pair in rows.chunks_exact(2) {
+        let index = &mut next[pair[0] as usize];
+        table[*index as usize] = pair[1];
+        *index += 1;
+    }
+    0
+}
+
+#[test]
+fn reverse_handles_empty_columns_and_stable_order() {
+    let mut out = [0; 8];
+    let rows = [2, 50, 0, 60, 2, 70, 0, 80];
+    assert_eq!(
+        unsafe { rd_reverse(rows.as_ptr(), 4, 3, out.as_mut_ptr()) },
+        0
+    );
+    assert_eq!(out, [0, 2, 2, 4, 60, 80, 50, 70]);
+    assert_eq!(
+        unsafe { rd_reverse(rows.as_ptr(), 4, 2, out.as_mut_ptr()) },
+        -2
+    );
 }
