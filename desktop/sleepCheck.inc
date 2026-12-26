@@ -30,7 +30,16 @@
         const loaded=new Promise<void>(done=>main.webContents.once('did-finish-load',()=>done()))
         main.restore()
         await loaded
-        await waitFor(main,rankReady)
+        await waitFor(main,rankReady).catch(async err=>{
+          const view=await evaluate(main,`({
+            title:document.title,hero:document.querySelector('.hb-guide h1')?.innerText,
+            tab:document.querySelector('.hb-guide-tabs [aria-selected=true]')?.innerText,
+            status:document.querySelector('[role=alert]')?.innerText,
+            top:document.body.innerText.slice(0,180)
+          })`)
+          console.error('RD_RESTORE',JSON.stringify(view))
+          throw err
+        })
         await evaluate(main,'new Promise(ok=>requestAnimationFrame(()=>requestAnimationFrame(()=>requestAnimationFrame(()=>ok(true)))))')
         const ms=performance.now()-start
         assert.equal(asleep(),false)

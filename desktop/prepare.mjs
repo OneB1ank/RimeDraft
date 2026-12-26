@@ -1,3 +1,4 @@
+import { connectKernel } from './kernel.mjs'
 import { instrument } from './benchmark.mjs'
 import { installEditions } from './editions.mjs'
 import { optimizePack } from './packCache.mjs'
@@ -95,6 +96,7 @@ function finish() {
     "src/main/window/systemTray.ts",
     "src/main/window/windowManager.ts",
     "src/renderer/index.html",
+    "src/renderer/src/App.tsx",
     "src/renderer/src/MainWorkspace.tsx",
     "src/renderer/src/components/HeroGuide.tsx",
     "src/renderer/src/components/MayhemExplorer.tsx",
@@ -107,6 +109,7 @@ function finish() {
     "src/renderer/src/features/settings/sections/AboutDiagnosticsSection.tsx",
     "src/renderer/src/features/settings/sections/DiagnosticReportsSection.tsx",
     "src/renderer/src/features/settings/sections/ExperimentalClientSection.tsx",
+    "src/renderer/src/features/settings/sections/MayhemPackageCard.tsx",
     "src/renderer/src/features/settings/sections/UpdateChannelSection.tsx",
     "src/renderer/src/hooks/useWorkspaceBootstrap.ts",
     "src/renderer/src/theme/explorer.css",
@@ -162,26 +165,7 @@ for(const file of [...readdirSync(join(plus,'src/main/updater')).filter(s=>s.end
   if(out!==text)write(file,out)
 }
 assert.ok(read('src/main/updater/updateRelease.ts').includes("GITHUB_REPO = 'OneB1ank/RimeDraft'"))
-const synergy='src/main/data/synergyEngine.ts'
-let guide=read(synergy)
-guide=once(guide,'  const tempStats = rawRows','  const scores = guideScores(bundle, heroId, hero.smoothedWinRate)\n  const tempStats = rawRows')
-guide=once(guide,'.map(([augId, games, wins, lowSampleNum]) => {','.map(([augId, games, wins, lowSampleNum], index) => {')
-guide=between(guide,'      const provisional = bundle.provisionalAugments','      const boundRaw =',
-  '      const swr = scores[index * 7 + 5]\n      const delta = scores[index * 7 + 6]\n')
-guide=between(guide,'  for (const [heroId, rows] of Object.entries(bundle.heroAugments)) {','    const [, games, wins] = hit',
-  '  for (const [heroId, hit] of reverseHits(bundle.heroAugments, augmentId)) {\n    const hero=bundle.heroes[heroId]\n    if (!hero) continue\n')
-write(synergy,"import { guideScores, reverseHits } from './rustCore'\n"+guide)
-
-const evidence='src/main/ai/mayhemEvidence.ts'
-let joint=read(evidence)
-joint=between(joint,'// A hero can have','const singleTables','')
-joint=joint.replace('ComboObservation, ','').replace('SeedBundle, SituationalAugmentEval','SeedBundle')
-joint=between(joint,'  type Match = {','  const { ids, source, games, winRate } = sample',
-  '  const primary = jointScores(data,id,partners)\n  if (!primary) return\n  const {sample,points,secondary,highlight}=primary\n')
-joint=between(joint,'  const opposed = other','  const warning =',
-  "  const extra = secondary ? '；另有' + (secondary.ids.length === 3 ? '三卡' : '双卡') + secondary.games + '场，仅展示' : ''\n")
-joint=once(joint,'secondary: other?.sample,','secondary,')
-write(evidence,"import { jointScores } from '../data/rustCore'\n"+joint)
+const [synergy,evidence]=connectKernel(context)
 
 // Preserve the original functions as test oracles outside the production entry.
 for(const file of [synergy,evidence]){

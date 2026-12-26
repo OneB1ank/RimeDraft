@@ -2,6 +2,9 @@ import React from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { it, expect } from 'vitest'
 import { mayhemFixture } from './helpers/mayhemFixture'
+import { restoreGuide } from '../src/renderer/src/hooks/sleepState'
+import { CardEvidence } from '../src/renderer/src/components/CardEvidence'
+import { nextAugments } from '../src/renderer/src/components/nextAugments'
 import { FormationPanel } from '../src/renderer/src/components/FormationPanel'
 import { SpatialCardBadge } from '../src/renderer/src/features/hud/components/SpatialCardBadge'
 import type { SituationalAugmentEval } from '@shared/types'
@@ -37,4 +40,26 @@ it('reserves compact space for measured lead choices and suppresses conflicts',(
   const fallback={...card,formation:{text:'推演 · 残疫',detail:'推演'}}
   expect(render(fallback)).not.toContain('推演')
   expect(render(fallback,true)).toContain('推演')
+})
+
+it('identifies both pair cohorts and the exact triple without inventing or adding games',()=>{
+  const selected=['1373','1068']
+  const sample:MayhemGuide={...data,
+    source:{...data.source,pairDate:'2026-12-25'},recentPairCount:2,
+    pairs:[[['1373','2087'],70481,.6451],[['1068','2087'],65361,.6313]]}
+  const row=nextAugments(sample,seed.augments,selected)[0]
+  expect(row).toMatchObject({id:'2087',kind:'partial',games:70481,trioContext:{games:405}})
+  const render=(d:MayhemGuide)=>renderToStaticMarkup(
+    <CardEvidence data={d} augments={seed.augments} selected={selected} row={row}/>)
+  const html=render(sample)
+  for (const text of ['ARAMGG','12/24','ARAMKit','12/25','405','77.53%','小样本','64.51%',
+    '70,481','65,361','63.13%','缩小引擎','循环往复','不能相加']) expect(html).toContain(text)
+  expect(html).not.toContain('135,842')
+  const noTrio=render({...sample,trios:[]})
+  expect(noTrio).not.toContain('77.53%')
+  expect(noTrio).toContain('没有这三张')
+})
+it('discards invalid, stale and oversized sleep controls',()=>{
+  for(const body of [undefined, 1, '{', '{"hero":"unknown"}', ' '.repeat(8193)])
+    expect(restoreGuide(body,seed.heroes,seed.augments)).toBeUndefined()
 })
