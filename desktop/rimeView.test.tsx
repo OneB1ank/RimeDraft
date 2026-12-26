@@ -164,6 +164,10 @@ it.each(['compact','detailed'] as const)('shows a labeled single rate, delta and
   for(const t of ['54.4%','双卡','64.51%','7.0万场']) expect(combo).toContain(t)
   expect(combo.match(/54\.4%/g)).toHaveLength(1)
   if(densityMode==='detailed') expect(combo).toContain('英雄胜率 52.0%')
+  const alternate=render({statistics:{...statistics,games:1800,lowSample:true},referenceOnly:true,
+    rerollAction:'reroll',isRecommendedPick:false})
+  expect(alternate).toMatch(/data-rd-state=""[^>]*>[\s\S]*?小样本参考[\s\S]*?建议重随[\s\S]*?<\/div>\s*<span data-rd-name=/)
+  expect(alternate).toContain('data-hud-role="single-win-rate"')
   const low=flat(render({statistics:{...statistics,games:1800,lowSample:true},referenceOnly:true}))
   expect(low).toContain('1.8k场·低样本')
   expect(low).toContain('54.4%')

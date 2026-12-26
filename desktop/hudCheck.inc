@@ -34,7 +34,7 @@
       // Capture only built-in simulated fixtures, never an actual screen.
       // Keep the exact BGRA band and Electron-resized strip for offline WinRT
       // replay on a separate Windows host with the Chinese language pack.
-      if ((cards && !['hud-bottom','hud-four','hud-four-detail','hud-two','hud-wide','hud-regular','hud-small-scale','hud-zoom-125','hud-zoom-150'].includes(file)) || file==='hud-formation' || file==='hud-finish') {
+      if ((cards && !['hud-bottom','hud-four','hud-four-detail','hud-two','hud-wide','hud-regular','hud-small-scale','hud-zoom-125','hud-zoom-150','hud-four-narrow','hud-laptop','hud-hd'].includes(file)) || file==='hud-formation' || file==='hud-finish') {
         const {width:w,height:h}=screenshot.getSize()
         const crop=computeOcrCardBandCropRect(w,h)
         const title=computeOcrTitleStripCropRect(w,h)
@@ -65,7 +65,9 @@
             (!ratePos || title.right<ratePos.left)
           const tracks=getComputedStyle(el.querySelector('[data-hud-density]')).display==='grid'
           const gap=card ? Math.max(card.top-boxes[i].bottom, boxes[i].top-card.bottom) : -1
-          return {fits,tracks,x:card ? boxes[i].left+boxes[i].width/2-card.left-card.width/2 : null,
+          return {fits,tracks,titleLeft:title?.left-boxes[i].left,rateRight:boxes[i].right-ratePos?.right,
+            sampleLeft:count?.getBoundingClientRect().left-boxes[i].left,
+            x:card ? boxes[i].left+boxes[i].width/2-card.left-card.width/2 : null,
             w:card?.width, gap, y:ratePos?.top,
             detail:el.querySelector('[data-hud-role="card-detail"]')?.getBoundingClientRect().top,
             context:el.querySelector('[data-hud-role="single-context"]')?.getBoundingClientRect().top, px:ratePos?.height,
@@ -74,6 +76,8 @@
         const aligned=anchors.every((a,i)=>a.fits && a.tracks && a.x!=null && Math.abs(a.x)<1 && Math.abs(boxes[i].width-a.w)<1 && a.gap>=0 &&
           Math.abs(a.y-anchors[0].y)<1 && Math.abs(a.heading-anchors[0].heading)<1 &&
           Math.abs(a.context-anchors[0].context)<1 &&
+          Math.abs(a.titleLeft-anchors[0].titleLeft)<1 && Math.abs(a.rateRight-anchors[0].rateRight)<1 &&
+          Math.abs(a.sampleLeft-anchors[0].sampleLeft)<1 &&
           (a.detail==null || Math.abs(a.detail-anchors.find(r=>r.detail!=null).detail)<1) &&
           a.px>0 && a.value?.endsWith('%') && a.count?.includes('场') &&
           ['top','bottom','width'].every(key=>Math.abs(boxes[i][key]-boxes[0][key])<1))
@@ -92,7 +96,7 @@
           dock.firstElementChild.scrollWidth>dock.firstElementChild.clientWidth+1 ||
           boxes.some(b=>b.bottom>area.top+1))
         const critical = Array.from(document.querySelectorAll(
-          '[data-rd-sim-title],[data-hud-card-slot] :is([data-rd-heading],[data-rd-rate],[data-rd-name],[data-hud-role=single-context],[data-rd-split],[data-rd-kit],[data-hud-role=observed-sample],[data-hud-role=secondary-sample]),[data-hud-role=equipment-formation],[data-hud-role=buy-now]'))
+          '[data-rd-sim-title],[data-hud-card-slot] :is([data-rd-heading],[data-rd-state],[data-rd-rate],[data-rd-name],[data-hud-role=single-context],[data-rd-split],[data-rd-kit],[data-hud-role=observed-sample],[data-hud-role=secondary-sample]),[data-hud-role=equipment-formation],[data-hud-role=buy-now]'))
         const clipped=critical.filter(n=>n.scrollWidth>n.clientWidth+1 || [...n.children].some(c=>c.clientWidth && c.scrollWidth>c.clientWidth+1)).map(n=>n.innerText)
         const pics=[...document.images].filter(i=>i.getBoundingClientRect().width>0)
         const broken=pics.filter(i=>i.complete && !i.naturalWidth).length
@@ -108,6 +112,7 @@
       if (process.env.RD_IMAGE_CHECK==='1') assert.ok(info.remote>0,geometry)
       else assert.ok(info.fallback>0,geometry)
       if(cards) {
+        if (file==='hud-four-narrow') assert.equal(info.sideTools,false,geometry)
         if (file==='hud-four-detail') {
           assert.equal(info.sideTools,true,geometry)
           assert.ok(info.anchors[0].px>=15,geometry)
@@ -157,7 +162,7 @@
         await waitFor(hud,'document.querySelectorAll("[data-hud-card-slot]").length==='+candidates.length+' && '+lead+'?.includes('+JSON.stringify(baseAshe.augments[candidates[0]].name)+')')
         await capture(file,true)
       }
-      // Hold out distinct titles from the small-type tuning set. The same
+      // Regression cases include small titles with incomplete glyphs. The same
       // renderer and matcher see these examples regardless of image access.
       for(const [file,pixels,ids] of [
         ['ocr-silver-11',11,['1022','1046','1170']],
@@ -227,6 +232,18 @@
           }
           await resize(3440,1440)
           await capture('hud-wide',true)
+          await resize(1366,768)
+          await capture('hud-laptop',true)
+          await resize(1280,720)
+          await capture('hud-hd',true)
+          // A 4:3 display leaves too little space for a vertical toolbar.
+          await resize(1024,768)
+          offer(['1373','1068'],['2087','1011','1004','1156'])
+          await waitFor(hud,'document.querySelectorAll("[data-hud-card-slot]").length===4 && '+lead+"?.includes('405场')")
+          await capture('hud-four-narrow',true)
+          offer(['1373','1068'],['2087','1011','1004'])
+          await waitFor(hud,'document.querySelectorAll("[data-hud-card-slot]").length===3')
+
         } finally {
           await resize(presetW,presetH)
         }

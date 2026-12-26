@@ -51,7 +51,7 @@ export function readability({read,write,asset,once,between}) {
   h=once(h,'对线团战自动隐藏 HUD（高刷满帧模式，推荐开启）','战斗时自动隐藏 HUD')
   write(section,h)
   // MainWorkspace and the transparent HUD are separate lazy roots. The
-  // artwork and text grid have to be bundled with the latter.
+  // badge styles must work in the settings preview as well as the HUD.
   write(hud+'BadgeFrame.css',`
 [data-rd-side-tools] {
   right:4px !important;
@@ -61,6 +61,24 @@ export function readability({read,write,asset,once,between}) {
 }
 [data-rd-side-tools] > [data-hud-role="top-capsule"] > div {
   flex-direction:column;
+}
+/* Status icons and the reroll action must not push a card name sideways. */
+[data-rd-state] {
+  display:flex;
+  flex:0 0 60px;
+  flex-direction:column;
+  gap:2px;
+}
+[data-rd-state] > span {
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  padding-inline:1px;
+  gap:2px;
+  white-space:nowrap;
+}
+[data-rd-state] > span > svg {
+  flex:none;
 }
 [data-rd-name][data-rd-long] {
   font-size:13px;
@@ -74,6 +92,7 @@ export function readability({read,write,asset,once,between}) {
 }
 [data-rd-heading] [data-rd-name] {
   overflow-wrap:anywhere;
+  word-break:keep-all;
   text-wrap:balance;
 }
 `)
@@ -112,6 +131,8 @@ export function readability({read,write,asset,once,between}) {
     return once(s,'      </div>\n      {(routes.length > 0', '      </div>}\n      {(routes.length > 0')
   })
   modify('SpatialCardBadge','kitText',s=>{
+    s="import './BadgeFrame.css'\n"+s
+    s=once(s,'          {!spent && ev.rerollAction', '          <div data-rd-state="">\n          {!spent && ev.rerollAction')
     s=once(s,'ev.statistics && ev.statistics.games > 0 && Number.isFinite(ev.statistics.deltaFromHero)',`ev.statistics && Number.isSafeInteger(ev.statistics.games) && ev.statistics.games > 0 &&
       Number.isFinite(ev.statistics.smoothedWinRate) && ev.statistics.smoothedWinRate >= 0 &&
       ev.statistics.smoothedWinRate <= 1 && Number.isFinite(ev.statistics.deltaFromHero)`)
@@ -140,8 +161,9 @@ export function readability({read,write,asset,once,between}) {
     // Long names can use two lines. Grow the entire heading row together.
     s=once(s,'            className={`leading-5 font-bold text-[#F8FAFC] truncate ${meta.name.length >= 9 ? \'text-[14px]\' : \'text-[15px]\'}`}',
       `            data-rd-name=""
-            data-rd-long={meta.name.length >= 7 || ev.referenceOnly || ev.rerollAction === 'reroll' ? '' : undefined}
+            data-rd-long={meta.name.length >= 6 || ev.referenceOnly || ev.rerollAction === 'reroll' ? '' : undefined}
             className="min-w-0 font-bold text-[#F8FAFC] text-[15px] leading-5"`)
+    s=once(s,'          <span\n            data-rd-name=""','          </div>\n          <span\n            data-rd-name=""')
     // A low standalone rate and a poor relative rank are different things.
     s=once(s,'{ev.comparison && !isTrap && !ev.excluded && (','{ev.comparison && !ev.hasConflict && !ev.excluded && (')
     s=once(s,'{ev.actionDirective}\n            </span>',`{ev.actionDirective === '平稳过渡卡，优先看首选或留刷新'
