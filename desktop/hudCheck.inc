@@ -85,6 +85,7 @@
         const dock=document.querySelector('[data-rd-dock]')
         const area=dock?.getBoundingClientRect()
         const corner=document.querySelector('[data-hud-role="top-capsule"]')?.getBoundingClientRect()
+        const sideTools=!!document.querySelector('[data-rd-side-tools]')
         const covered=corner && boxes.some(b=>b.right>corner.left && b.left<corner.right &&
           b.top<corner.bottom && b.bottom>corner.top)
         const blocked=covered || dock && (area.left < -1 || area.right > innerWidth+1 || area.bottom>innerHeight+1 ||
@@ -97,7 +98,7 @@
         const broken=pics.filter(i=>i.complete && !i.naturalWidth).length
         const fallback=pics.filter(i=>i.src.startsWith('data:image/svg') && i.naturalWidth>0).length
         const remote=pics.filter(i=>i.src.startsWith("https://") && i.naturalWidth>0).length
-        return JSON.stringify({dpr:devicePixelRatio,boxes,anchors,aligned,bad,blocked,clipped,broken,remote,fallback,visible:!!link && link.getBoundingClientRect().bottom<=bottom+1})
+        return JSON.stringify({dpr:devicePixelRatio,sideTools,boxes,anchors,aligned,bad,blocked,clipped,broken,remote,fallback,visible:!!link && link.getBoundingClientRect().bottom<=bottom+1})
       })()`)
       const info=JSON.parse(geometry)
       console.log('RD_HUD',file,geometry)
@@ -107,6 +108,10 @@
       if (process.env.RD_IMAGE_CHECK==='1') assert.ok(info.remote>0,geometry)
       else assert.ok(info.fallback>0,geometry)
       if(cards) {
+        if (file==='hud-four-detail') {
+          assert.equal(info.sideTools,true,geometry)
+          assert.ok(info.anchors[0].px>=15,geometry)
+        }
         const count=file==='hud-two'?2:file.startsWith('hud-four')?4:3
         assert.ok(info.boxes.length===count && !info.bad && info.aligned,geometry)
         if(file.includes('third') || file==='hud-bottom')

@@ -21,7 +21,11 @@ export function native({read,write,once,asset}) {
   const next="  await check(\n    'unknown connected mode clears live HUD"
   s="import {computeOcrCardBandCropRect,computeOcrTitleStripCropRect} from '@shared/layoutGeometry'\n"+
     "import {cropBgraSubRegion} from '../../src/main/ocr/win32ScreenCapture'\n"+s
-  s=once(s,next,asset('hudCheck.inc')+'\n'+next)
+  // Record the clean HUD on all editions before any extra fixture
+  // captures, resizes or BGRA exports. The image-only pass skips profiling.
+  s=once(s,next,'  const checkHudFixtures=async()=>{\n'+asset('hudCheck.inc')+
+    '\n  }\n  if (!profiling) await checkHudFixtures()\n'+next)
+  s=once(s,'    results.cursorProbe=hitTest\n', '    results.cursorProbe=hitTest\n    await checkHudFixtures()\n')
   s=once(s,'    if (Date.now() > deadline) throw new Error(`Renderer condition timed out: ${expression}`)',
     '    if (Date.now() > deadline) {\n'+
     '      console.error("RD_TIMEOUT",await evaluate(window,"document.body.innerText.slice(0,1400)"))\n'+

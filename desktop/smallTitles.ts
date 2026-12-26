@@ -11,14 +11,20 @@ export type SmallTitles = {
   gameH: number
   totalSlots: 2 | 3 | 4
   iconScore: number
+  // Distinct positions with a plausible silhouette, even when too weak to identify a card.
+  iconSlots?: number
 }
 
 type ReadStrip = (image:Buffer,width:number,height:number,geometry:StripGeometryHint)=>Promise<ParsedOcrPass|undefined>
 
 // Isolate the inner 80% of each title, normalize each slot separately and
 // keep all columns on one white sheet. Never OCR the tooltip or description.
-export function buildSmallTitles({bandBgra,bandRect:band,gameW,gameH,totalSlots,iconScore}:SmallTitles) {
-  if (gameH<480 || gameH>800 || totalSlots===2 || !(iconScore>=.70)) return
+export function buildSmallTitles({bandBgra,bandRect:band,gameW,gameH,totalSlots,iconScore,iconSlots=0}:SmallTitles,soften=false) {
+  if (gameH<480 || gameH>800 || totalSlots===2) return
+  const weakIcons=!(iconScore>=.70)
+  // Two tentative shapes can justify reading text, never choosing a card.
+  // Require all three names at high confidence on this path.
+  if (weakIcons && !(totalSlots===3 && iconScore>=.65 && iconSlots>=2)) return
   if (bandBgra.length!==band.width*band.height*4) return
   const boxes=computeGameAugmentCardBoxesForCount(gameW,gameH,totalSlots)
   // A little extra resolution helps short names in the narrow three-slot
@@ -42,7 +48,19 @@ export function buildSmallTitles({bandBgra,bandRect:band,gameW,gameH,totalSlots,
       const src=((y+row)*band.width+x)*4
       bandBgra.copy(tile,row*w*4,src,src+w*4)
     }
-    const inv=preprocessInvertedDarkOnWhiteBgra(tile,w,h,scale,pad,magnify ? .64 : undefined)
+    if (soften) {
+      // Reduce single-pixel aliasing without moving glyphs or changing the
+      // stored capture. The direct pass keeps its original sharp strokes.
+      const source=Buffer.from(tile)
+      const stride=w*4
+      for (let y=1;y<h-1;y++) for (let x=1;x<w-1;x++) {
+        const pixel=y*stride+x*4
+        for (let i=pixel;i<pixel+3;i++) {
+          tile[i]=Math.round((12*source[i]+source[i-4]+source[i+4]+source[i-stride]+source[i+stride])/16)
+        }
+      }
+    }
+    const inv=preprocessInvertedDarkOnWhiteBgra(tile,w,h,scale,pad,magnify && !soften ? .64 : undefined)
     if (inv.width>step || inv.height!==height) return
     const left=Math.round((box.slotIndex+.5)*step-inv.width/2)
     for (let row=0;row<height;row++) {
@@ -52,23 +70,52 @@ export function buildSmallTitles({bandBgra,bandRect:band,gameW,gameH,totalSlots,
   return {sheet,width,height,geometry:{stripOriginX:(gameW-width/scale)/2,stripScale:scale,gameW,gameH}}
 }
 
-// Only a failed, otherwise healthy native pass can request this retry. A
-// single fuzzy word or a mismatched column count can never introduce a pick.
+// Try the entire title row before the per-slot recovery path. A single
+// prior ID must be located and independently confirmed in the same column.
 export async function recoverSmallTitles(input:SmallTitles,first:ParsedOcrPass,read:ReadStrip) {
-  if (first.matchedIds.length || first.diagnosticReason || isExplicitStatAnvilText(first.rawLines)) return
-  const strip=buildSmallTitles(input)
-  if (!strip) return
-  const other=await read(strip.sheet,strip.width,strip.height,strip.geometry)
+  if (first.diagnosticReason || isExplicitStatAnvilText(first.rawLines)) return
+  const known=first.matchedIds.length
+  if (known>1 || known!==first.slotMap.size) return
+  if (known && (input.totalSlots!==3 || first.totalSlots!==3)) return
+  const attempt=async (soften:boolean)=>{
+    const strip=buildSmallTitles(input,soften)
+    if (!strip) return
+    const pass=await read(strip.sheet,strip.width,strip.height,strip.geometry)
+    return validSheet(input,pass) ? pass : undefined
+  }
+  let other=await attempt(false)
+  if (!other) return
+  for (const [slot,id] of first.slotMap) {
+    if (id!==first.matchedIds[0] || other.slotMap.get(slot)!==id) return
+  }
+  // Only an incomplete but independently located pair can try one softer
+  // sheet. Confirm both IDs in place before accepting the third. A failed
+  // second read must not lose the two titles that were already verified.
+  if (input.totalSlots===3 && other.slotMap.size===2 && input.gameH>=576 && other.avgConf<.95) {
+    const full=await attempt(true).catch(()=>undefined)
+    if (full?.slotMap.size===3 && [...other.slotMap].every(([slot,id])=>full.slotMap.get(slot)===id))
+      other=full
+  }
+  return anchorSheet(input,other)
+}
+
+function validSheet(input:SmallTitles,other:ParsedOcrPass|undefined):other is ParsedOcrPass {
   if (!other || other.diagnosticReason || other.totalSlots!==input.totalSlots ||
       other.slotMap.size<2 || other.matchedIds.length!==other.slotMap.size ||
       new Set(other.slotMap.values()).size!==other.slotMap.size ||
       !(other.avgConf >= (other.slotMap.size===input.totalSlots ? .76 : .85)) ||
-      isExplicitStatAnvilText(other.rawLines)) return
-  for (const slot of other.slotMap.keys()) {
+      isExplicitStatAnvilText(other.rawLines)) return false
+  if (input.iconScore<.70 && (other.slotMap.size!==3 || other.avgConf<.92)) return false
+  for (const [slot,id] of other.slotMap) {
+    if (slot<0 || slot>=input.totalSlots || !other.matchedIds.includes(id)) return false
     const offset=other.slotOffsetsByStep?.[slot]
     if (offset===undefined || !Number.isFinite(offset) ||
-        Math.abs(offset-(slot-(input.totalSlots-1)/2))>.16) return
+        Math.abs(offset-(slot-(input.totalSlots-1)/2))>.16) return false
   }
+  return true
+}
+
+function anchorSheet(input:SmallTitles,other:ParsedOcrPass) {
   // This sheet is assembled from fixed slot crops. A clipped glyph can
   // move one word's OCR centroid without moving the original card. Anchor
   // only the odd column if the two other words confirm the nominal grid.

@@ -53,6 +53,15 @@ export function readability({read,write,asset,once,between}) {
   // MainWorkspace and the transparent HUD are separate lazy roots. The
   // artwork and text grid have to be bundled with the latter.
   write(hud+'BadgeFrame.css',`
+[data-rd-side-tools] {
+  right:4px !important;
+}
+[data-rd-side-tools] > [data-hud-role="top-capsule"] {
+  padding:7px 4px;
+}
+[data-rd-side-tools] > [data-hud-role="top-capsule"] > div {
+  flex-direction:column;
+}
 [data-rd-name][data-rd-long] {
   font-size:13px;
   line-height:14px;
@@ -78,7 +87,7 @@ export function readability({read,write,asset,once,between}) {
     'className="text-[11px] text-[#E2C992] shrink-0 max-[1100px]:sr-only">HUD 位置校准')
   write(dock,d)
   modify('HudFountainItemStrip','missingIcon',s=>s.replaceAll('<img src={','<img onError={missingIcon} src={'))
-  modify('HudTopControlBar','missingIcon',s=>once(s,'<img src={nextItem.iconUrl} alt=""',
+  modify('HudTopControlBar','missingIcon',s=>once(once(s,'style={containerStyle}', 'style={containerStyle} data-rd-offer-tools={blocked ? "" : undefined}'),'<img src={nextItem.iconUrl} alt=""',
     '<img onError={missingIcon} src={nextItem.iconUrl} alt={nextItem.name}'))
   modify('HudSimulatorUnderlay','missingIcon',s=>{
     s=once(s,'                    data-hud-interactive="1"\n                    onMouseEnter={enterInteractive}\n                    onMouseLeave={leaveInteractive}\n                    style={{\n                      left: `${box.cardFrame.x}px`',

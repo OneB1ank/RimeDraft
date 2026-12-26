@@ -54,6 +54,20 @@ export function BadgeFrame({boxes, bottom, viewportW, viewportH, userScale, chil
     if (!el) return
     const dock = bottom ? document.querySelector<HTMLElement>('[data-rd-dock]') : null
     const corner = bottom ? null : document.querySelector<HTMLElement>('[data-hud-role="top-capsule"]')
+    // When the three tool buttons would sit above the last badge on a
+    // narrow screen, try the unused outer margin first. Keep the horizontal
+    // layout if even a vertical strip would touch the card or its badge.
+    const tools=corner?.parentElement
+    if (tools && corner && el.parentElement) {
+      const stage=el.parentElement.getBoundingClientRect()
+      const left=()=> (corner.getBoundingClientRect().left-stage.left)*viewportW/stage.width
+      if (stage.width>0 && left()<rightEdge+5 &&
+          viewportW-rightEdge>=28 && tools.hasAttribute('data-rd-offer-tools')) {
+        tools.setAttribute('data-rd-side-tools','')
+        if (left()<rightEdge+5 || corner.getBoundingClientRect().bottom>stage.top+anchor*stage.height/viewportH)
+          tools.removeAttribute('data-rd-side-tools')
+      }
+    }
     const fit = () => {
       let edge = viewportH
       if (dock && el.parentElement) {
@@ -92,7 +106,10 @@ export function BadgeFrame({boxes, bottom, viewportW, viewportH, userScale, chil
     observer.observe(el)
     if (dock) observer.observe(dock)
     if (corner) observer.observe(corner)
-    return () => observer.disconnect()
+    return () => {
+      observer.disconnect()
+      tools?.removeAttribute('data-rd-side-tools')
+    }
   }, [anchor, zoom, width, target, rightEdge, bottom, viewportH, viewportW])
   return <div ref={ref} data-rd-badge-row="" style={{
     display: 'grid', gridTemplateColumns: 'minmax(0,1fr)', gridTemplateRows: 'auto auto auto',

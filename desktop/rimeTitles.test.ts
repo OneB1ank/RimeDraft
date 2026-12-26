@@ -4,6 +4,9 @@ import { buildSmallTitles, recoverSmallTitles, type SmallTitles } from '../src/m
 import type { ParsedOcrPass } from '../src/main/ocr/ocrColumnMatcher'
 import { runBestAvailableOcrOnBgra } from '../src/main/ocr/ocrEngineRouter'
 
+import { mergeIconAndOcrPasses,type IconBandMatchPass } from '../src/main/ocr/iconFusionPass'
+
+vi.mock('../src/main/ocr/iconFingerprintStore',()=>({getCompiledIconTemplates:()=>[]}))
 const mock=vi.hoisted(()=>({native:vi.fn(),fallback:vi.fn()}))
 vi.mock('electron',()=>({nativeImage:{}}))
 vi.mock('../src/main/ocr/winrtOcrAdapter',()=>({tryWindowsNativeOcrOnBgra:mock.native}))
@@ -73,6 +76,60 @@ it('removes isolated small-title drift without recentering valid translated offe
     const valid=sample(dx)
     expect(await recoverSmallTitles(input,miss,async()=>valid)).toBe(valid)
   }
+})
+
+const allThree:ParsedOcrPass={
+  ...good,matchedIds:['2087','1011','1004'],slotMap:new Map([[0,'2087'],[1,'1011'],[2,'1004']]),
+  slotOffsetsByStep:{0:-1,1:0,2:1}
+}
+
+it('confirms a single partial in the same column and never replaces a conflict',async()=>{
+  const single:ParsedOcrPass={...good,matchedIds:['1011'],slotMap:new Map([[1,'1011']])}
+  const accepted=vi.fn(async()=>allThree)
+  expect(await recoverSmallTitles(make(),single,accepted)).toBe(allThree)
+  expect(accepted).toHaveBeenCalledTimes(1)
+  for (const bad of [
+    {...single,slotMap:new Map<0,'1011'>([[0,'1011']])},
+    {...single,slotMap:new Map<1,string>([[1,'9999']]),matchedIds:['9999']},
+    {...single,totalSlots:4 as const},{...single,diagnosticReason:'timeout' as const}
+  ]) expect(await recoverSmallTitles(make(),bad,async()=>allThree)).toBeUndefined()
+})
+
+it('requires corroborated shapes and strong complete text when even the best icon is weak',async()=>{
+  const input={...make(),iconScore:.68,iconSlots:2}
+  const read=vi.fn(async()=>allThree)
+  expect(await recoverSmallTitles({...input,iconSlots:1},miss,read)).toBeUndefined()
+  expect(await recoverSmallTitles({...input,iconScore:.5},miss,read)).toBeUndefined()
+  expect(read).not.toHaveBeenCalled()
+  expect(await recoverSmallTitles(input,miss,async()=>good)).toBeUndefined()
+  expect(await recoverSmallTitles(input,miss,async()=>({...allThree,avgConf:.9}))).toBeUndefined()
+  expect(await recoverSmallTitles(input,miss,read)).toBe(allThree)
+})
+
+it('keeps a verified pair on a conflicting, incomplete or unsuccessful softer pass',async()=>{
+  const pair={...good,avgConf:.87}
+  const conflict:ParsedOcrPass={...allThree,matchedIds:['1011','2087','1004'],
+    slotMap:new Map([[0,'1011'],[1,'2087'],[2,'1004']])}
+  for (const second of [allThree,conflict,miss,pair,undefined]) {
+    const read=vi.fn().mockResolvedValueOnce(pair).mockResolvedValueOnce(second)
+    expect(await recoverSmallTitles(make(),miss,read)).toBe(second===allThree?allThree:pair)
+    expect(read).toHaveBeenCalledTimes(2)
+  }
+  const offline=vi.fn().mockResolvedValueOnce(pair).mockRejectedValueOnce(new Error('unavailable'))
+  expect(await recoverSmallTitles(make(),miss,offline)).toBe(pair)
+})
+
+it('protects blank small-title slots from weak icons even after exclusion reranking',()=>{
+  const candidates=(score:number):IconBandMatchPass=>({
+    totalSlots:3,confidentCount:1,matchedIds:['9999'],avgScore:score,bestScore:score,
+    elapsedMs:0,hasCardEvidence:true,slotMatches:new Map([[0,{augmentId:'9999',score,margin:.006,confident:true}]])
+  })
+  const partial=mergeIconAndOcrPasses(candidates(.79),good,.84)
+  expect(partial.matchedIds).toEqual(good.matchedIds)
+  expect(mergeIconAndOcrPasses(candidates(.81),partial,.84).matchedIds).toEqual(good.matchedIds)
+  expect(mergeIconAndOcrPasses(candidates(.9),partial,.84).iconFilledCount).toBe(1)
+  expect(mergeIconAndOcrPasses(candidates(.79),good).iconFilledCount).toBe(1)
+  expect(mergeIconAndOcrPasses(candidates(.99),allThree,.84).matchedIds).toEqual(allThree.matchedIds)
 })
 
 it('tries one Windows title sheet after a miss, before an expensive OCR fallback',async()=>{
