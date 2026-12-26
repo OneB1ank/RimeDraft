@@ -34,7 +34,7 @@
       // Capture only built-in simulated fixtures, never an actual screen.
       // Keep the exact BGRA band and Electron-resized strip for offline WinRT
       // replay on a separate Windows host with the Chinese language pack.
-      if ((cards && file!=='hud-bottom') || file==='hud-formation' || file==='hud-finish') {
+      if ((cards && !['hud-bottom','hud-four','hud-two','hud-wide','hud-regular','hud-small-scale'].includes(file)) || file==='hud-formation' || file==='hud-finish') {
         const {width:w,height:h}=screenshot.getSize()
         const crop=computeOcrCardBandCropRect(w,h)
         const title=computeOcrTitleStripCropRect(w,h)
@@ -63,7 +63,7 @@
             w:card?.width, gap, y:ratePos?.top, px:ratePos?.height,
             value:rate?.innerText,count:count?.innerText,heading:el.querySelector('[data-rd-heading]')?.getBoundingClientRect().top}
         })
-        const aligned=anchors.every((a,i)=>a.x!=null && Math.abs(a.x)<1 && a.gap>=0 &&
+        const aligned=anchors.every((a,i)=>a.x!=null && Math.abs(a.x)<1 && Math.abs(boxes[i].width-a.w)<1 && a.gap>=0 &&
           Math.abs(a.y-anchors[0].y)<1 && Math.abs(a.heading-anchors[0].heading)<1 &&
           a.px>0 && a.value?.endsWith('%') && a.count?.includes('场') &&
           ['top','bottom','width'].every(key=>Math.abs(boxes[i][key]-boxes[0][key])<1))
@@ -78,7 +78,7 @@
           dock.firstElementChild.scrollWidth>dock.firstElementChild.clientWidth+1 ||
           boxes.some(b=>b.bottom>area.top+1))
         const critical = Array.from(document.querySelectorAll(
-          '[data-rd-sim-title],[data-hud-card-slot] :is([data-rd-heading],[data-rd-rate],[data-hud-role=single-context],[data-rd-split],[data-rd-kit],[data-hud-role=observed-sample],[data-hud-role=secondary-sample]),[data-hud-role=equipment-formation],[data-hud-role=buy-now]'))
+          '[data-rd-sim-title],[data-hud-card-slot] :is([data-rd-heading],[data-rd-rate],[data-rd-name],[data-hud-role=single-context],[data-rd-split],[data-rd-kit],[data-hud-role=observed-sample],[data-hud-role=secondary-sample]),[data-hud-role=equipment-formation],[data-hud-role=buy-now]'))
         const clipped=critical.filter(n=>n.scrollWidth>n.clientWidth+1 || [...n.children].some(c=>c.clientWidth && c.scrollWidth>c.clientWidth+1)).map(n=>n.innerText)
         const pics=[...document.images].filter(i=>i.getBoundingClientRect().width>0)
         const broken=pics.filter(i=>i.complete && !i.naturalWidth).length
@@ -94,7 +94,8 @@
       if (process.env.RD_IMAGE_CHECK==='1') assert.ok(info.remote>0,geometry)
       else assert.ok(info.fallback>0,geometry)
       if(cards) {
-        assert.ok(info.boxes.length===3 && !info.bad && info.aligned,geometry)
+        const count=file==='hud-two'?2:file==='hud-four'?4:3
+        assert.ok(info.boxes.length===count && !info.bad && info.aligned,geometry)
         if(file.includes('third') || file==='hud-bottom')
           assert.deepEqual(info.anchors.map((a:{value:string})=>a.value),['61.4%','39.6%','41.9%'],geometry)
       }
@@ -130,6 +131,14 @@
       for(const k of ['首选','4,617场','44.21%','双卡共现','帝国指令','残疫']) assert.ok(second.includes(k),second)
       await capture('hud-second',true)
       await legacy('hud-second')
+      for(const [file,candidates] of [
+        ['hud-two',['1373','1375']],
+        ['hud-four',['2018','1402','3078','1156']]
+      ] as const) {
+        offer(['1068'],[...candidates])
+        await waitFor(hud,'document.querySelectorAll("[data-hud-card-slot]").length==='+candidates.length+' && '+lead+'?.includes('+JSON.stringify(baseAshe.augments[candidates[0]].name)+')')
+        await capture(file,true)
+      }
       sendDensity('detailed')
       offer(['1373','1068'],['2087','1011','1004'])
       await waitFor(hud,lead+"?.includes('大法师') && "+lead+"?.includes('405场')")
@@ -140,6 +149,12 @@
       for (const name of ['主看双卡','高分','+18.8','娱乐','+16.6']) assert.ok(third.includes(name),third)
       await capture('hud-third',true)
       await legacy('hud-third')
+      for(const [file,hudScale] of [['hud-regular',1],['hud-small-scale',.8]] as const) {
+        runtime.currentPrefs={...runtime.currentPrefs,hudScale}
+        hud.webContents.send('prefs:updated',runtime.currentPrefs)
+        await wait(230)
+        await capture(file,true)
+      }
       sendDensity('detailed','bottom')
       await waitFor(hud,'document.querySelector("[data-hud-card-slot]")?.getBoundingClientRect().top>innerHeight*.65')
       await capture('hud-bottom',true)
@@ -159,6 +174,8 @@
             await resize(w,h)
             await capture('hud-third-'+h,true)
           }
+          await resize(3440,1440)
+          await capture('hud-wide',true)
         } finally {
           await resize(presetW,presetH)
         }

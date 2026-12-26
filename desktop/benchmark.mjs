@@ -31,7 +31,7 @@ export function instrument({read,write,once,fixture}) {
     main.setContentSize(1280,720)`)
   s=once(s,"  await check('noninteractive equipment labels","  await profile('both')\n  await check('noninteractive equipment labels")
   s=once(s,'\n}\n\nconst watchdog', '\n'+fixture('scenes')+'\n}\n\nconst watchdog')
-  write(file,once(s,'}, 75_000)','}, 165_000)'))
+  write(file,once(s,'}, 75_000)','}, 225_000)'))
   const launcher='scripts/run-native-smoke.mjs'
-  write(launcher,once(read(launcher),'timeout: 90_000','timeout: 180_000'))
+  write(launcher,once(read(launcher),'timeout: 90_000','timeout: 240_000'))
 }

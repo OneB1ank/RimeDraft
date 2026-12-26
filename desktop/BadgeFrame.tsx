@@ -1,7 +1,6 @@
 import React, { useLayoutEffect, useRef } from 'react'
 import type { GameAugmentCardBox } from '@shared/layoutGeometry'
 import type { GameLiveState } from '@shared/types'
-import { cardBadgeCssWidth } from '../hudPresentation'
 
 // The simulator creates slots at a default 1920 x 1080. Its wireframe is
 // recomputed at the *current* aspect ratio. Live slots can carry real OCR
@@ -16,6 +15,18 @@ export function alignSlots(boxes: GameAugmentCardBox[], state: Pick<GameLiveStat
       : box.cardFrame.x + box.cardFrame.width / 2
     return { ...box, centerX }
   })
+}
+
+// Center OCR estimates can be closer than the standard card spacing.
+export function rowFootprint(boxes: GameAugmentCardBox[], viewportWidth: number) {
+  let width = boxes[0].cardFrame.width
+  for (const a of boxes) {
+    width = Math.min(width, 2 * Math.min(a.centerX, viewportWidth - a.centerX) - 8)
+    for (const b of boxes) {
+      if (a !== b) width = Math.min(width, Math.abs(b.centerX - a.centerX) - 8)
+    }
+  }
+  return Math.max(1, width)
 }
 
 type Props = {
@@ -33,10 +44,9 @@ export function BadgeFrame({boxes, bottom, viewportW, viewportH, userScale, chil
   const ref = useRef<HTMLDivElement>(null)
   const anchor = bottom ? boxes[0].badgeBottomModeTopY : boxes[0].badgeTopModeBottomY
   const requested = boxes[0].uiScale * userScale
-  const roomX = Math.min(...boxes.map((_, i) => cardBadgeCssWidth(boxes, i, viewportW, userScale)))
-  const target = boxes[0].cardFrame.width
-  const width = Math.min(roomX, Math.max(248, Math.round(target / requested)))
-  const zoom = Math.min(requested, target / width)
+  const target = rowFootprint(boxes, viewportW)
+  const width = Math.max(248, target / requested)
+  const zoom = target / width
   useLayoutEffect(() => {
     const el = ref.current
     if (!el) return
@@ -54,16 +64,22 @@ export function BadgeFrame({boxes, bottom, viewportW, viewportH, userScale, chil
       }
       const room = (bottom ? edge - anchor : anchor) - 5
       if (room <= 0 || !el.offsetHeight) return
-      const scale = Math.min(zoom, room / el.offsetHeight)
+      const scale = Math.min(zoom, room / (el.offsetHeight + 0.5))
+      // If text needs a smaller zoom, widen the panel and its padding by
+      // exactly the same amount. The measured text width stays constant,
+      // so a line wrap cannot cause a ResizeObserver feedback loop.
+      const side = Math.max(0, (target / scale - width) / 2)
       const next = String(scale)
+      const inset = side + 'px'
       if (el.style.getPropertyValue('--rd-zoom') !== next) el.style.setProperty('--rd-zoom', next)
+      if (el.style.getPropertyValue('--rd-side') !== inset) el.style.setProperty('--rd-side', inset)
     }
     fit()
     const observer = new ResizeObserver(fit)
     observer.observe(el)
     if (dock) observer.observe(dock)
     return () => observer.disconnect()
-  }, [anchor, zoom, bottom, viewportH, viewportW])
+  }, [anchor, zoom, width, target, bottom, viewportH, viewportW])
   return <div ref={ref} data-rd-badge-row="" style={{
     display: 'grid', gridTemplateColumns: 'minmax(0,1fr)',
     position: 'absolute', top: anchor, left: 0, right: 0,

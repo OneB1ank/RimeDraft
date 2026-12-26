@@ -16,19 +16,52 @@ export function readability({read,write,asset,once,between}) {
   positioned=once(positioned,'import { cardBadgeCssWidth, unrecognizedCardBadgeTop }','import { unrecognizedCardBadgeTop }')
   positioned=between(positioned,'  const badgeBoxes = cardBoxes.map(', '  return (\n    <>',
     '  const badgeBoxes = alignSlots(cardBoxes, gameState, viewportW, offsetX)\n\n')
-  positioned=once(positioned,'          {gameState.cardSlots.map((slot) => {',`          <BadgeFrame boxes={badgeBoxes} bottom={badgeAtBottom} userScale={userHudScale}
+  positioned=once(positioned,'          {gameState.cardSlots.map((slot) => {',`          {badgeBoxes.length > 0 && <BadgeFrame boxes={badgeBoxes} bottom={badgeAtBottom} userScale={userHudScale}
             viewportW={viewportW} viewportH={viewportH}>
           {gameState.cardSlots.map((slot) => {`)
   positioned=between(positioned,'            const anchorY = badgeAtBottom', '            return (\n              <div\n                key={`aug-badge-', '')
-  positioned=between(positioned,'                  top: `\${anchorY}px`','                <SpatialCardBadge',`                  gridArea: '1 / 1', width: 'var(--rd-width)',
+  positioned=between(positioned,'                  top: `\${anchorY}px`','                <SpatialCardBadge',`                  gridArea: '1 / 1', width: 'calc(var(--rd-width) + 2 * var(--rd-side, 0px))',
                   position: 'relative', display: 'flex', minWidth: 0,
                   transform: 'translateX(-50%) scale(var(--rd-zoom, 1))',
                   transformOrigin: badgeAtBottom ? 'top center' : 'bottom center'
                 }}
               >
 `)
-  positioned=once(positioned,'          {(gameState.unrecognizedCardSlots || []).map', '          </BadgeFrame>\n\n          {(gameState.unrecognizedCardSlots || []).map')
+  positioned=once(positioned,'          {(gameState.unrecognizedCardSlots || []).map', '          </BadgeFrame>}\n\n          {(gameState.unrecognizedCardSlots || []).map')
   write(layer,positioned)
+  const preview=root+'features/settings/components/HudAppearancePreview.tsx'
+  let p=between(read(preview),'export const PREVIEW_AUGMENT:', 'export function HudAppearancePreview',
+    asset('preview.inc')+'\n')
+  p=once(p,'className="w-64 h-10 rounded','data-rd-placeholder="" className="w-full h-10 rounded')
+  p=once(p,'实时外观预览（所见即所得）','选卡预览 · 艾希')
+  p=once(p,'游戏内海克斯卡片区域','16.24 国服样本 · 大法师')
+  p=once(p,"'精简推荐档' : '新手详尽解说档'", "'精简' : '详细'")
+  p=once(p,'className="w-[304px] shrink-0','className="w-[304px] max-w-full shrink-0')
+  write(preview,p)
+  const section=root+'features/settings/sections/HudAppearanceSection.tsx'
+  let h=once(read(section),'两档都显示联动搭档、样本和行动建议。详细档还显示来源、分轮、分段和出装路线。',
+    '两档都显示单卡平滑胜率、样本量和相对英雄胜率的差值。详细档还可查看分轮、分段和装备建议。')
+  h=once(h,'3/7/11/15 级原位胜率差、首选与避坑','在对应卡位显示首选、备选、单卡胜率和组合依据')
+  h=once(h,'新手详尽解说','详细')
+  h=once(h,'精简推荐档','精简')
+  h=once(h,'上下两档均严格避开卡片中央标题识屏区，杜绝自我遮挡',
+    '提示框沿卡牌中心排列。上下空间不足时，整行会一起缩小。')
+  h=once(h,'保持团战满帧无遮挡，并按个人习惯独立开关选人、三选一与泉水出装模块。',
+    '分别设置选人、选卡和泉水出装提示。')
+  h=once(h,'对线团战自动隐藏 HUD（高刷满帧模式，推荐开启）','战斗时自动隐藏 HUD')
+  write(section,h)
+  const css=root+'theme/workspace.css'
+  write(css,read(css)+`
+[data-rd-name][data-rd-long] {
+  font-size:13px;
+  line-height:14px;
+  overflow-wrap:anywhere;
+  text-wrap:balance;
+}
+[data-rd-badge-row]:has([data-rd-long]) [data-rd-heading] {
+  height:30px;
+}
+`)
   const dock=hud+'HudSimulatorDock.tsx'
   let d=once(read(dock),'      data-hud-interactive="1"','      data-hud-interactive="1" data-rd-dock=""')
   d=once(d,'flex flex-col gap-2 max-w-[96vw]','flex flex-col gap-2 w-max max-w-[96vw]')
@@ -85,6 +118,13 @@ export function readability({read,write,asset,once,between}) {
     s=once(s,'<div className="flex items-center justify-between gap-1">','<div data-rd-heading="" className="flex h-[23px] items-center justify-between gap-1">')
     s=once(s,'className="truncate text-[12px] leading-4 text-slate-200 border-t border-white/15 pt-0.5"',
       'className="mt-auto truncate text-[12px] leading-4 text-slate-200 border-t border-white/15 pt-0.5"')
+    s=once(s,'      data-hud-density={densityMode}', `      data-hud-density={densityMode}
+      style={{paddingInline: 'calc(0.5rem + var(--rd-side, 0px))'}}`)
+    // Long names can use two lines. Grow the entire heading row together.
+    s=once(s,'            className={`leading-5 font-bold text-[#F8FAFC] truncate ${meta.name.length >= 9 ? \'text-[14px]\' : \'text-[15px]\'}`}',
+      `            data-rd-name=""
+            data-rd-long={meta.name.length > 7 || ev.referenceOnly || ev.rerollAction === 'reroll' ? '' : undefined}
+            className="min-w-0 font-bold text-[#F8FAFC] text-[15px] leading-5"`)
     // A low standalone rate and a poor relative rank are different things.
     s=once(s,'{ev.comparison && !isTrap && !ev.excluded && (','{ev.comparison && !ev.hasConflict && !ev.excluded && (')
     s=once(s,'{ev.actionDirective}\n            </span>',`{ev.actionDirective === '平稳过渡卡，优先看首选或留刷新'

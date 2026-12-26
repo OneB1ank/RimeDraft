@@ -32,7 +32,18 @@ export function native({read,write,once,asset}) {
         const detail={controls:null}
         document.dispatchEvent(new CustomEvent('rimedraft:park',{detail}))
         return detail.controls
-      })()\`),null,'Never unload a settings form')`)
+      })()\`),null,'Never unload a settings form')
+      await evaluate(main,"document.querySelector('[data-settings-nav=hud]').click()")
+      await waitFor(main,"document.querySelector('[data-hud-preview] [data-hud-role=single-win-rate]')?.textContent==='61.4%'")
+      const preview=await evaluate<string>(main,\`(()=>{
+        const box=document.querySelector('[data-hud-preview]')
+        const card=box.querySelector('[data-rd-placeholder]').getBoundingClientRect()
+        const badge=box.querySelector('[data-hud-density]').getBoundingClientRect()
+        return JSON.stringify({dx:card.left-badge.left,dw:card.width-badge.width,text:box.innerText})
+      })()\`)
+      const view=JSON.parse(preview)
+      assert.ok(Math.abs(view.dx)<1 && Math.abs(view.dw)<1 && view.text.includes('+17.4点'),preview)
+      await writeFile(join(reportDir,'preview-hud.png'),(await main.webContents.capturePage()).toPNG())`)
   s="import {dictionaryLoaded,toPinyinIndex} from '../../src/shared/pinyin'\n"+s
   s=once(s,"    await profile('overview')",`    results.dictionaryAtOverview=dictionaryLoaded()
     await profile('overview')`)
@@ -49,8 +60,8 @@ export function native({read,write,once,asset}) {
     await profile('trayWithDictionary')`)
   s=once(s,"    checks.push({\n      name,\n      status: 'failed',",
     "    console.error('RD_CHECK_FAILURE',name,String(error))\n    checks.push({\n      name,\n      status: 'failed',")
-  s=once(s,'}, 165_000)','}, 230_000)')
+  s=once(s,'}, 225_000)','}, 300_000)')
   write(file,s)
   const launch='scripts/run-native-smoke.mjs'
-  write(launch,once(read(launch),'timeout: 180_000','timeout: 245_000'))
+  write(launch,once(read(launch),'timeout: 240_000','timeout: 315_000'))
 }

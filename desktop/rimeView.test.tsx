@@ -1,4 +1,4 @@
-import { alignSlots } from '../src/renderer/src/features/hud/components/BadgeFrame'
+import { alignSlots, rowFootprint } from '../src/renderer/src/features/hud/components/BadgeFrame'
 import { computeGameAugmentCardBoxesForCount, buildResolutionAwareCardSlots } from '@shared/layoutGeometry'
 import React from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
@@ -131,11 +131,14 @@ it('aligns simulator cards to the resized stage and preserves partial live ancho
       const boxes=computeGameAugmentCardBoxesForCount(w,h,count,0.5,-0.5)
       const sim=alignSlots(boxes,{cardSlots:slots,connectionMode:'simulator'},w,0.5)
       for(const b of sim) expect(b.centerX).toBe(b.cardFrame.x+b.cardFrame.width/2)
+      expect(rowFootprint(sim,w)).toBe(sim[0].cardFrame.width)
       const partial=[{...slots[count-1],xRatio:.713}]
       const live=alignSlots(boxes,{cardSlots:partial,connectionMode:'live-in-game'},w,0.5)
       expect(live[count-1].centerX).toBeCloseTo(w*.718,4)
       expect(live[0].centerX).toBe(sim[0].centerX)
       expect(partial[0].xRatio).toBe(.713)
+      const crowd=[{...boxes[0],centerX:300},{...boxes[1],centerX:415}]
+      expect(rowFootprint(crowd,w)).toBe(107)
     }
   }
 })

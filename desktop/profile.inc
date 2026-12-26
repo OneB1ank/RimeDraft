@@ -39,18 +39,32 @@
       prev=tree
     }
     const duration=performance.now()-start
-    // A second span with no sample queries, renderer probes or input.
-    // Frequent app.getAppMetrics calls otherwise dominate very low CPU loads.
+    // Measure three independent five-second intervals without polling.
+    // Record garbage-collection time separately to expose occasional spikes.
     if (stage==='hudOnly' || stage==='tray' || stage==='both' || stage==='sleep') {
-      const before=readProcesses()
-      const started=performance.now()
-      await wait(5000)
-      const after=readProcesses()
-      const span=performance.now()-started
-      const total=cpuUsed(before,after)*1000/span
-      const byRole=after.map(p=>[p.role,cpuUsed(before,[p])*1000/span])
-      results['quiet_'+stage]={span,cpuMsPerSec:total,byRole}
-      console.log('RD_QUIET',stage,JSON.stringify({total,byRole}))
+      const {PerformanceObserver}=await import('node:perf_hooks')
+      const periods:Array<{span:number;cpuMsPerSec:number;byRole:(string|number)[][];gcMs:number}>=[]
+      let gc=0
+      const observer=new PerformanceObserver(rows=>{
+        for(const row of rows.getEntries()) gc+=row.duration
+      })
+      observer.observe({entryTypes:['gc']})
+      try {
+        for (let i=0;i<3;i++) {
+          gc=0
+          const before=readProcesses()
+          const started=performance.now()
+          await wait(5000)
+          const after=readProcesses()
+          const span=performance.now()-started
+          const cpuMsPerSec=cpuUsed(before,after)*1000/span
+          const byRole=after.map(p=>[p.role,cpuUsed(before,[p])*1000/span])
+          periods.push({span,cpuMsPerSec,byRole,gcMs:gc})
+        }
+      } finally { observer.disconnect() }
+      const ordered=periods.slice().sort((a,b)=>a.cpuMsPerSec-b.cpuMsPerSec)
+      results['quiet_'+stage]={...ordered[1],periods}
+      console.log('RD_QUIET',stage,JSON.stringify(periods))
     }
     const renderers=[]
     for(const w of [runtime.mainWindow,runtime.hudWindow]) {
