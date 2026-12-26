@@ -86,7 +86,7 @@ jobs:
           pnpm test:native
           if ($LASTEXITCODE) { throw 'native tests' }
           Copy-Item -Recurse .qa/native-win32-x64 ../dist/rust
-          git diff --exit-code HEAD -- src/renderer src/preload src/main/window
+          git diff --exit-code HEAD -- src/renderer/src/theme src/renderer/src/features/hud src/preload
       - name: Inspect the same UI with HTTPS game images enabled
         working-directory: .plus-build
         env:

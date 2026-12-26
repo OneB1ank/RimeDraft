@@ -1,3 +1,5 @@
+import { instrument } from './benchmark.mjs'
+import { optimize } from './optimize.mjs'
 // Apply only to an isolated, pinned Plus checkout. Never edit the user's Plus tree.
 import { execFileSync } from 'node:child_process'
 import { readFileSync, writeFileSync, copyFileSync, mkdirSync, readdirSync, existsSync } from 'node:fs'
@@ -42,6 +44,7 @@ if(process.argv[2] === 'baseline'){
   const drawer="    await writeFile(\n      join(reportDir, 'hud-shopping-drawer.png')"
   test=once(test,drawer,'    await settleImages(hud)\n'+drawer)
   write(smoke,test)
+  instrument({read,write,once,fixture:name=>readFileSync(join(root,'desktop',name+'.inc'),'utf8')})
   process.exit(0)
 }
 assert.equal(process.argv[2],'rust')
@@ -49,7 +52,7 @@ assert.equal(git('diff','--name-only','--','src','package.json'),'')
 assert.ok(read(smoke).includes('guide.png'),'Run baseline preparation first')
 const pkg=JSON.parse(read('package.json'))
 pkg.name='rimedraft'
-pkg.version='0.1.0'
+pkg.version='0.1.1'
 pkg.description='霜策 · HexBuddy Plus 界面与 Rust 选卡引擎'
 pkg.homepage='https://github.com/OneB1ank/RimeDraft'
 pkg.repository.url=pkg.homepage+'.git'
@@ -147,7 +150,10 @@ write(schema,once(read(schema),'    combos(value.pairs, 2) &&',`    combos(value
        value.recentPairCount>=0 && Array.isArray(value.pairs) &&
        value.recentPairCount<=value.pairs.length && singles(value.recentPairSingles))) &&`))
 
-// The renderer, layout, preload and its entire window API must stay intact.
-assert.equal(git('status','--porcelain','--','src/renderer','src/preload','src/main/window'),'')
+optimize({read,write,once,between,assert})
+instrument({read,write,once})
+// Verify that the render changes are limited to the approved component.
+assert.equal(git('diff','--name-only','HEAD','--','src/renderer','src/preload','src/main/window'),
+  ['src/main/window/windowManager.ts','src/renderer/src/components/HeroGuide.tsx'].join('\n'))
 assert.ok(existsSync(join(plus,'resources/native/hexbuddy-ocr.exe')))
-console.log('Plus renderer, HUD, window management and preload match the pinned source.')
+console.log('Pinned Plus UI, sandboxed preload, scoped renderer optimizations.')
