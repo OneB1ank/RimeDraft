@@ -69,5 +69,24 @@ export async function recoverSmallTitles(input:SmallTitles,first:ParsedOcrPass,r
     if (offset===undefined || !Number.isFinite(offset) ||
         Math.abs(offset-(slot-(input.totalSlots-1)/2))>.16) return
   }
+  // This sheet is assembled from fixed slot crops. A clipped glyph can
+  // move one word's OCR centroid without moving the original card. Anchor
+  // only the odd column if the two other words confirm the nominal grid.
+  // Preserve the ordinary live OCR path and any common user offset.
+  if (input.totalSlots===3 && other.slotMap.size===3 && other.slotCentersRatio) {
+    const boxes=computeGameAugmentCardBoxesForCount(input.gameW,input.gameH,3)
+    const shift=boxes.map(b=>{
+      const center=other.slotCentersRatio?.[b.slotIndex]
+      return center===undefined ? NaN : center*input.gameW-b.cardFrame.x-b.cardFrame.width/2
+    })
+    if (shift.filter(x=>Math.abs(x)<=1).length===2) {
+      const odd=shift.findIndex(x=>Math.abs(x)>1 && Math.abs(x)<=input.gameH*.02)
+      if (odd!==-1) {
+        const {slotIndex,cardFrame}=boxes[odd]
+        const center=(cardFrame.x+cardFrame.width/2)/input.gameW
+        return {...other,slotCentersRatio:{...other.slotCentersRatio,[slotIndex]:center}}
+      }
+    }
+  }
   return other
 }

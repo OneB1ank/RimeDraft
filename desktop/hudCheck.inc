@@ -34,7 +34,7 @@
       // Capture only built-in simulated fixtures, never an actual screen.
       // Keep the exact BGRA band and Electron-resized strip for offline WinRT
       // replay on a separate Windows host with the Chinese language pack.
-      if ((cards && !['hud-bottom','hud-four','hud-two','hud-wide','hud-regular','hud-small-scale'].includes(file)) || file==='hud-formation' || file==='hud-finish') {
+      if ((cards && !['hud-bottom','hud-four','hud-four-detail','hud-two','hud-wide','hud-regular','hud-small-scale'].includes(file)) || file==='hud-formation' || file==='hud-finish') {
         const {width:w,height:h}=screenshot.getSize()
         const crop=computeOcrCardBandCropRect(w,h)
         const title=computeOcrTitleStripCropRect(w,h)
@@ -58,14 +58,20 @@
           const rate=el.querySelector('[data-hud-role=single-win-rate]')
           const count=el.querySelector('[data-hud-role=single-games]')
           const ratePos=rate?.getBoundingClientRect()
+          const title=el.querySelector('[data-rd-name]')?.getBoundingClientRect()
+          const head=el.querySelector('[data-rd-heading]')?.getBoundingClientRect()
+          const fits=title && head && title.top>=head.top-1 && title.bottom<=head.bottom+1 &&
+            title.left>=boxes[i].left && title.right<=boxes[i].right &&
+            (!ratePos || title.right<ratePos.left)
+          const tracks=getComputedStyle(el.querySelector('[data-hud-density]')).display==='grid'
           const gap=card ? Math.max(card.top-boxes[i].bottom, boxes[i].top-card.bottom) : -1
-          return {x:card ? boxes[i].left+boxes[i].width/2-card.left-card.width/2 : null,
+          return {fits,tracks,x:card ? boxes[i].left+boxes[i].width/2-card.left-card.width/2 : null,
             w:card?.width, gap, y:ratePos?.top,
             detail:el.querySelector('[data-hud-role="card-detail"]')?.getBoundingClientRect().top,
             context:el.querySelector('[data-hud-role="single-context"]')?.getBoundingClientRect().top, px:ratePos?.height,
             value:rate?.innerText,count:count?.innerText,heading:el.querySelector('[data-rd-heading]')?.getBoundingClientRect().top}
         })
-        const aligned=anchors.every((a,i)=>a.x!=null && Math.abs(a.x)<1 && Math.abs(boxes[i].width-a.w)<1 && a.gap>=0 &&
+        const aligned=anchors.every((a,i)=>a.fits && a.tracks && a.x!=null && Math.abs(a.x)<1 && Math.abs(boxes[i].width-a.w)<1 && a.gap>=0 &&
           Math.abs(a.y-anchors[0].y)<1 && Math.abs(a.heading-anchors[0].heading)<1 &&
           Math.abs(a.context-anchors[0].context)<1 &&
           (a.detail==null || Math.abs(a.detail-anchors.find(r=>r.detail!=null).detail)<1) &&
@@ -78,7 +84,10 @@
         const bottom=panel?.getBoundingClientRect().bottom
         const dock=document.querySelector('[data-rd-dock]')
         const area=dock?.getBoundingClientRect()
-        const blocked=dock && (area.left < -1 || area.right > innerWidth+1 || area.bottom>innerHeight+1 ||
+        const corner=document.querySelector('[data-hud-role="top-capsule"]')?.getBoundingClientRect()
+        const covered=corner && boxes.some(b=>b.right>corner.left && b.left<corner.right &&
+          b.top<corner.bottom && b.bottom>corner.top)
+        const blocked=covered || dock && (area.left < -1 || area.right > innerWidth+1 || area.bottom>innerHeight+1 ||
           dock.firstElementChild.scrollWidth>dock.firstElementChild.clientWidth+1 ||
           boxes.some(b=>b.bottom>area.top+1))
         const critical = Array.from(document.querySelectorAll(
@@ -98,7 +107,7 @@
       if (process.env.RD_IMAGE_CHECK==='1') assert.ok(info.remote>0,geometry)
       else assert.ok(info.fallback>0,geometry)
       if(cards) {
-        const count=file==='hud-two'?2:file==='hud-four'?4:3
+        const count=file==='hud-two'?2:file.startsWith('hud-four')?4:3
         assert.ok(info.boxes.length===count && !info.bad && info.aligned,geometry)
         if(file.includes('third') || file==='hud-bottom')
           assert.deepEqual(info.anchors.map((a:{value:string})=>a.value),['61.4%','39.6%','41.9%'],geometry)
@@ -158,8 +167,11 @@
         await legacy(file,pixels)
       }
       sendDensity('detailed')
+      offer(['1373','1068'],['2087','1011','1004','1156'])
+      await waitFor(hud,'document.querySelectorAll("[data-hud-card-slot]").length===4 && '+lead+"?.includes('405场')")
+      await capture('hud-four-detail',true)
       offer(['1373','1068'],['2087','1011','1004'])
-      await waitFor(hud,lead+"?.includes('大法师') && "+lead+"?.includes('405场')")
+      await waitFor(hud,'document.querySelectorAll("[data-hud-card-slot]").length===3 && '+lead+"?.includes('大法师') && "+lead+"?.includes('405场')")
       const third=await evaluate<string>(hud,lead)
       for(const k of ['首选','61.4%','+17.4点','64.51%','三卡','小样本','77.5%']) assert.ok(third.includes(k),third)
       assert.doesNotMatch(third,/冰霜之心|魔宗/)

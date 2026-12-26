@@ -1,4 +1,5 @@
 import React, { useLayoutEffect, useRef } from 'react'
+import './BadgeFrame.css'
 import type { GameAugmentCardBox } from '@shared/layoutGeometry'
 import type { GameLiveState } from '@shared/types'
 
@@ -47,10 +48,12 @@ export function BadgeFrame({boxes, bottom, viewportW, viewportH, userScale, chil
   const target = rowFootprint(boxes, viewportW)
   const width = Math.max(248, target / requested)
   const zoom = target / width
+  const rightEdge = Math.max(...boxes.map(b=>b.centerX)) + target / 2
   useLayoutEffect(() => {
     const el = ref.current
     if (!el) return
     const dock = bottom ? document.querySelector<HTMLElement>('[data-rd-dock]') : null
+    const corner = bottom ? null : document.querySelector<HTMLElement>('[data-hud-role="top-capsule"]')
     const fit = () => {
       let edge = viewportH
       if (dock && el.parentElement) {
@@ -62,7 +65,17 @@ export function BadgeFrame({boxes, bottom, viewportW, viewportH, userScale, chil
           edge = Math.min(edge, localTop)
         }
       }
-      const room = (bottom ? edge - anchor : anchor) - 5
+      let top = 0
+      if (corner && el.parentElement) {
+        const stage = el.parentElement.getBoundingClientRect()
+        const pill = corner.getBoundingClientRect()
+        const limit = (pill.bottom - stage.top) * viewportH / stage.height
+        // The tool capsule sits outside the cards on most screens. Only
+        // reserve space when it actually reaches the rightmost column.
+        if (stage.width>0 && limit>0 && limit<anchor*.5 &&
+            (pill.left-stage.left)*viewportW/stage.width < rightEdge+5) top=limit
+      }
+      const room = (bottom ? edge - anchor : anchor - top) - 5
       if (room <= 0 || !el.offsetHeight) return
       const scale = Math.min(zoom, room / (el.offsetHeight + 0.5))
       // If text needs a smaller zoom, widen the panel and its padding by
@@ -78,8 +91,9 @@ export function BadgeFrame({boxes, bottom, viewportW, viewportH, userScale, chil
     const observer = new ResizeObserver(fit)
     observer.observe(el)
     if (dock) observer.observe(dock)
+    if (corner) observer.observe(corner)
     return () => observer.disconnect()
-  }, [anchor, zoom, width, target, bottom, viewportH, viewportW])
+  }, [anchor, zoom, width, target, rightEdge, bottom, viewportH, viewportW])
   return <div ref={ref} data-rd-badge-row="" style={{
     display: 'grid', gridTemplateColumns: 'minmax(0,1fr)', gridTemplateRows: 'auto auto auto',
     position: 'absolute', top: anchor, left: 0, right: 0,

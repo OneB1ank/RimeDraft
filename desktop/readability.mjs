@@ -50,8 +50,9 @@ export function readability({read,write,asset,once,between}) {
     '分别设置选人、选卡和泉水出装提示。')
   h=once(h,'对线团战自动隐藏 HUD（高刷满帧模式，推荐开启）','战斗时自动隐藏 HUD')
   write(section,h)
-  const css=root+'theme/workspace.css'
-  write(css,read(css)+`
+  // MainWorkspace and the transparent HUD are separate lazy roots. The
+  // artwork and text grid have to be bundled with the latter.
+  write(hud+'BadgeFrame.css',`
 [data-rd-name][data-rd-long] {
   font-size:13px;
   line-height:14px;

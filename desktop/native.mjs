@@ -35,14 +35,20 @@ export function native({read,write,once,asset}) {
       })()\`),null,'Never unload a settings form')
       await evaluate(main,"document.querySelector('[data-settings-nav=hud]').click()")
       await waitFor(main,"document.querySelector('[data-hud-preview] [data-hud-role=single-win-rate]')?.textContent==='61.4%'")
+      await evaluate(main,'new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done(true))))')
+      await wait(200)
       const preview=await evaluate<string>(main,\`(()=>{
         const box=document.querySelector('[data-hud-preview]')
         const card=box.querySelector('[data-rd-placeholder]').getBoundingClientRect()
         const badge=box.querySelector('[data-hud-density]').getBoundingClientRect()
-        return JSON.stringify({dx:card.left-badge.left,dw:card.width-badge.width,text:box.innerText})
+        const b=box.getBoundingClientRect()
+        const hit=document.elementFromPoint(b.left+b.width/2,b.top+b.height/2)
+        return JSON.stringify({dx:card.left-badge.left,dw:card.width-badge.width,text:box.innerText,
+          visible:box.contains(hit) && b.top>=0 && b.bottom<=innerHeight &&
+            b.left>=0 && b.right<=innerWidth})
       })()\`)
       const view=JSON.parse(preview)
-      assert.ok(Math.abs(view.dx)<1 && Math.abs(view.dw)<1 && view.text.includes('+17.4点'),preview)
+      assert.ok(view.visible && Math.abs(view.dx)<1 && Math.abs(view.dw)<1 && view.text.includes('+17.4点'),preview)
       await writeFile(join(reportDir,'preview-hud.png'),(await main.webContents.capturePage()).toPNG())`)
   s="import {dictionaryLoaded,toPinyinIndex} from '../../src/shared/pinyin'\n"+s
   s=once(s,"    await profile('overview')",`    results.dictionaryAtOverview=dictionaryLoaded()
