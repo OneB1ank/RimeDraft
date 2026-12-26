@@ -321,7 +321,7 @@ const asset = one('#asset');
 // The preview is the exact Windows run used for the two HUD screenshots.
 function showPreview() {
   if (Date.now() >= Date.parse('2026-12-31T15:27:38Z')) {
-    releaseNote.textContent = '目前还没有正式版，预览构建保留 5 天。可在 GitHub 查看发布进度。';
+    releaseNote.textContent = '请在 GitHub 查看正式版。预览构建仅保留 5 天。';
     return;
   }
   asset.href = repo + '/actions/runs/51966512825';
@@ -340,7 +340,7 @@ async function checkRelease() {
     const response = await fetch('https://api.github.com/repos/OneB1ank/RimeDraft/releases?per_page=10', {
       credentials: 'omit', referrerPolicy: 'no-referrer', signal: controller.signal
     });
-    if (!response.ok) return;
+    if (!response.ok) return showPreview();
     const releases = await response.json();
     const release = releases.find(item => !item.draft && !item.prerelease);
     if (!release) {
@@ -368,7 +368,8 @@ async function checkRelease() {
     one('#checksums').href = prefix + 'SHA256SUMS.txt';
     one('#checksums').firstChild.textContent = '下载校验文件';
   } catch {
-    // No extra retries or secondary download hosts.
+    // The verified run and checksum remain usable through the artifact retention window.
+    showPreview();
   } finally {
     clearTimeout(timeout);
   }
