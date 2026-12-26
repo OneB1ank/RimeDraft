@@ -91,12 +91,14 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
     let root = env::current_exe()?.parent().unwrap().to_path_buf();
     let mut input = None;
     let mut example = false;
+    let mut sample = false;
     let mut check = None;
     let mut capture = None;
     let mut args = env::args_os().skip(1);
     while let Some(opt) = args.next() {
         match opt.to_str() {
             Some("--example") => example = true,
+            Some("--sample") => sample = true,
             Some("--audit") => check = Some(PathBuf::from(args.next().ok_or("--audit DIR")?)),
             Some("--verify-ui") => {
                 capture = Some(PathBuf::from(args.next().ok_or("--verify-ui DIR")?))
@@ -138,6 +140,16 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
             shared.borrow_mut().search(&w, s.as_str(), 0)
         }
     });
+    if sample {
+        let weak = ui.as_weak();
+        slint::Timer::single_shot(Duration::from_millis(300), move || {
+            let _ = weak.unwrap();
+            println!("RIME-READY");
+            slint::Timer::single_shot(Duration::from_secs(22), || {
+                slint::quit_event_loop().unwrap()
+            });
+        });
+    }
     if let Some(dir) = capture {
         let weak = ui.as_weak();
         slint::Timer::single_shot(Duration::from_millis(650), move || {

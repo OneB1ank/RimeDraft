@@ -6,7 +6,7 @@ use rimedraft::{
 use slint::{ComponentHandle, LogicalSize, ModelRc, SharedString, VecModel};
 use std::rc::Rc;
 
-fn model<T: 'static>(v: Vec<T>) -> ModelRc<T> {
+fn model<T: Clone + 'static>(v: Vec<T>) -> ModelRc<T> {
     Rc::new(VecModel::from(v)).into()
 }
 fn str_list<'a>(v: impl IntoIterator<Item = &'a str>) -> ModelRc<SharedString> {
