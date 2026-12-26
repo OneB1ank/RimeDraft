@@ -72,22 +72,33 @@ jobs:
           Copy-Item -Recurse .qa/native-win32-x64 ../dist/plus
       - name: Connect the Rust engine to the pinned UI
         run: node desktop/prepare.mjs hybrid
-      - name: Measure the previous hybrid host before applying memory optimizations
+      - name: Reconstruct 0.1.1 optimizations for a same-run comparison
+        run: node desktop/prepare.mjs reference
+      - name: Measure the 0.1.1 runtime with identical fixtures
         working-directory: .plus-build
         run: |
           pnpm build
-          if ($LASTEXITCODE) { throw 'hybrid build' }
+          if ($LASTEXITCODE) { throw 'reference build' }
           pnpm test:native
-          if ($LASTEXITCODE) { throw 'hybrid baseline' }
-          Copy-Item -Recurse .qa/native-win32-x64 ../dist/hybrid
-      - run: node desktop/prepare.mjs optimize
+          if ($LASTEXITCODE) { throw 'reference baseline' }
+          Copy-Item -Recurse .qa/native-win32-x64 ../dist/reference
+      - name: Apply the RimeDraft identity, offline editions and formation routes
+        run: node desktop/prepare.mjs finish
+      - name: Rasterize the original RimeDraft mark for Win32 and check alpha
+        working-directory: .plus-build
+        run: |
+          pnpm exec electron ../desktop/icons.cjs
+          if ($LASTEXITCODE) { throw 'icon rendering' }
+          Copy-Item resources/icon.png,resources/rimedraft.ico,resources/tray.png ../dist/
+          git diff --exit-code HEAD -- src/preload
       - name: Compare Plus and Rust on all champions and combination scenarios
         working-directory: .plus-build
         run: |
           pnpm typecheck
           if ($LASTEXITCODE) { throw 'typecheck' }
-          pnpm exec vitest run tests/rimeParity.test.ts
-      - name: Build and exercise original renderer, shortcuts, OCR and transparent HUD
+          pnpm exec vitest run tests/rimeParity.test.ts tests/rimeFormation.test.ts tests/rimeView.test.tsx tests/mayhem
+          if ($LASTEXITCODE) { throw 'recommendation regression' }
+      - name: Build and exercise RimeDraft renderer, shortcuts, OCR and transparent HUD
         working-directory: .plus-build
         run: |
           pnpm build
@@ -95,7 +106,14 @@ jobs:
           pnpm test:native
           if ($LASTEXITCODE) { throw 'native tests' }
           Copy-Item -Recurse .qa/native-win32-x64 ../dist/rust
-          git diff --exit-code HEAD -- src/renderer/src/theme src/renderer/src/features/hud src/preload
+      - name: Compare a smaller nursery in the same production renderer
+        working-directory: .plus-build
+        env:
+          RD_SPACE: '2'
+        run: |
+          pnpm test:native
+          if ($LASTEXITCODE) { throw 'memory comparison' }
+          Copy-Item -Recurse .qa/native-win32-x64 ../dist/small
       - name: Inspect the same UI with HTTPS game images enabled
         working-directory: .plus-build
         env:
@@ -110,7 +128,14 @@ jobs:
           pnpm exec electron-builder --win portable --x64 --publish never
           if ($LASTEXITCODE) { throw 'packaging' }
           if (!(Test-Path release/win-unpacked/resources/native/rimedraft.dll)) { throw 'Missing Rust core' }
-          Copy-Item release/RimeDraft-Portable-*.exe ../dist/
+          $base = 'release/win-unpacked'
+          foreach ($path in 'RimeDraft.exe','resources/native/rimedraft-ocr.exe','resources/icon.png','resources/tray.png','resources/licenses/RimeDraft/NOTICE.md') {
+            if (!(Test-Path "$base/$path" -PathType Leaf)) { throw "Missing file $path" }
+          }
+          if (Test-Path "$base/resources/native/hexbuddy-ocr.exe") { throw 'Legacy helper packaged' }
+          $exe = Get-Item "$base/RimeDraft.exe"
+          if ($exe.VersionInfo.ProductName -ne 'RimeDraft') { throw 'Incorrect product' }
+          Copy-Item release/RimeDraft-Portable-0.2.0.exe ../dist/
           $hash = Get-FileHash ../dist/*.exe
           Write-Output "Windows portable SHA256 $($hash.Hash)"
           $hash.Hash | Set-Content -Encoding ascii ../dist/portable.sha256
@@ -120,9 +145,13 @@ jobs:
           name: QA
           path: |
             dist/plus/
-            dist/hybrid/
+            dist/reference/
             dist/rust/
             dist/images/
+            dist/small/
+            dist/icon.png
+            dist/tray.png
+            dist/rimedraft.ico
             .plus-build/.qa/native-win32-x64/*.json
             .plus-build/.qa/native-win32-x64/*.png
             target/release/rimedraft.dll

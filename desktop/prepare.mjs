@@ -1,8 +1,14 @@
 import { instrument } from './benchmark.mjs'
+import { installEditions } from './editions.mjs'
+import { optimizePack } from './packCache.mjs'
+import { brand } from './brand.mjs'
+import { hibernate } from './hibernate.mjs'
+import { routes } from './routes.mjs'
+import { native } from './native.mjs'
 import { optimize } from './optimize.mjs'
 // Apply only to an isolated, pinned Plus checkout. Never edit the user's Plus tree.
 import { execFileSync } from 'node:child_process'
-import { readFileSync, writeFileSync, copyFileSync, mkdirSync, readdirSync, existsSync } from 'node:fs'
+import { readFileSync, writeFileSync, copyFileSync, readdirSync, existsSync } from 'node:fs'
 import { resolve, join, dirname } from 'node:path'
 import assert from 'node:assert/strict'
 import { fileURLToPath } from 'node:url'
@@ -23,6 +29,8 @@ function once(s, before, after) {
   return s.replace(before,()=>after)
 }
 
+const asset=name=>readFileSync(join(root,'desktop',name),'utf8').replaceAll('\r\n','\n')
+const context={read,write,once,between,assert,asset}
 const smoke = 'tests/native/electron-smoke.ts'
 if(process.argv[2] === 'baseline'){
   assert.equal(git('status','--porcelain','--untracked-files=no'),'')
@@ -56,9 +64,67 @@ function applyPerformanceChanges(){
   assert.ok(existsSync(join(plus,'resources/native/hexbuddy-ocr.exe')))
   console.log('Pinned Plus UI, sandboxed preload, scoped renderer optimizations.')
 }
-if(process.argv[2]==='optimize'){
+function finish() {
+  assert.ok(read('src/main/index.ts').includes('--optimize-for-size'))
+  brand(context)
+  optimizePack(context)
+  hibernate(context)
+  routes(context)
+  native(context)
+  for (const name of ['rimeFormation.test.ts','rimeView.test.tsx'])
+    write('tests/'+name,asset(name))
+  for (const target of ['web','node']) {
+    const file='tsconfig.'+target+'.json'
+    const config=JSON.parse(read(file))
+    config[target==='web'?'include':'exclude'].push('tests/rimeView.test.tsx')
+    write(file,JSON.stringify(config,null,2)+'\n')
+  }
+
+  const pkg=JSON.parse(read('package.json'))
+  pkg.version='0.2.0'
+  pkg.build.win.icon='resources/rimedraft.ico'
+  const ocr=pkg.build.win.extraResources.find(row=>row.to==='native/hexbuddy-ocr.exe')
+  assert.ok(ocr)
+  ocr.from='resources/native/rimedraft-ocr.exe'
+  ocr.to='native/rimedraft-ocr.exe'
+  copyFileSync(join(plus,'resources/native/hexbuddy-ocr.exe'),join(plus,ocr.from))
+  for(const icon of ['icon.png','tray.png']) pkg.build.win.extraResources.push({from:'resources/'+icon,to:icon})
+  write('package.json',JSON.stringify(pkg,null,2)+'\n')
+  // Only these tracked files may be adapted. Never change the preload API.
+  const expected=[
+    "src/main/window/systemTray.ts",
+    "src/main/window/windowManager.ts",
+    "src/renderer/index.html",
+    "src/renderer/src/MainWorkspace.tsx",
+    "src/renderer/src/components/HeroGuide.tsx",
+    "src/renderer/src/components/MayhemExplorer.tsx",
+    "src/renderer/src/components/NextAugmentPanel.tsx",
+    "src/renderer/src/components/SimulatorBar.tsx",
+    "src/renderer/src/components/TierRadar.tsx",
+    "src/renderer/src/components/nextAugments.ts",
+    "src/renderer/src/features/hud/components/HudFountainRoadmap.tsx",
+    "src/renderer/src/features/hud/components/SpatialCardBadge.tsx",
+    "src/renderer/src/features/settings/sections/AboutDiagnosticsSection.tsx",
+    "src/renderer/src/features/settings/sections/DiagnosticReportsSection.tsx",
+    "src/renderer/src/features/settings/sections/ExperimentalClientSection.tsx",
+    "src/renderer/src/features/settings/sections/UpdateChannelSection.tsx",
+    "src/renderer/src/hooks/useWorkspaceBootstrap.ts",
+    "src/renderer/src/theme/explorer.css",
+    "src/renderer/src/theme/workspace.css"
+]
+  const paths=git('diff','--name-only','HEAD','--','src/renderer','src/preload','src/main/window').split('\n')
+  assert.deepEqual(paths.sort(),expected.sort())
+  for(const file of paths) assert.doesNotMatch(read(file),/HexBuddy Plus|HexBuddyPlus|Hex<span>Buddy|hex-aram-assistant-plus/i)
+  assert.doesNotMatch(read('package.json'),/hexbuddy|hex-aram-assistant/i)
+  assert.ok(read('src/main/index.ts').includes('diagnosticReports.stop() // Local export'))
+  assert.doesNotMatch(read('src/main/diagnostics/reportTransport.ts'),/\bfetcher\(/)
+  console.log('RimeDraft renderer, icons, independent feedback, guide hibernation and formation routes enabled.')
+}
+
+if(['reference','optimize','finish'].includes(process.argv[2])){
   assert.ok(read('src/main/data/synergyEngine.ts').includes('guideScores'))
-  applyPerformanceChanges()
+  if(process.argv[2]!=='finish') applyPerformanceChanges()
+  if(process.argv[2]!=='reference') finish()
   process.exit(0)
 }
 assert.ok(['hybrid','rust'].includes(process.argv[2]))
@@ -67,7 +133,7 @@ assert.ok(read(smoke).includes('guide.png'),'Run baseline preparation first')
 const pkg=JSON.parse(read('package.json'))
 pkg.name='rimedraft'
 pkg.version='0.1.1'
-pkg.description='霜策 · HexBuddy Plus 界面与 Rust 选卡引擎'
+pkg.description='霜策 RimeDraft · 海克斯大乱斗选卡、组合与出装参考'
 pkg.homepage='https://github.com/OneB1ank/RimeDraft'
 pkg.repository.url=pkg.homepage+'.git'
 pkg.bugs.url=pkg.homepage+'/issues'
@@ -123,45 +189,8 @@ for(const file of [synergy,evidence]){
 }
 write('tests/rimeParity.test.ts',readFileSync(join(root,'desktop','parity.test.ts'),'utf8'))
 
-// Keep Plus's two-step validation and pin both supported offline files.
-// Purchase pages retain their original ARAMKit date. Only pair samples change.
-const pairEdition = JSON.parse(readFileSync(join(root,'desktop','pairs.json'),'utf8'))
-assert.equal(pairEdition.date,'2026-12-25')
-assert.match(pairEdition.sha256,/^[a-f0-9]{64}$/)
-assert.ok(Number.isSafeInteger(pairEdition.bytes) && pairEdition.bytes>0)
-const update='src/main/data/mayhemUpdates.ts'
-let u=read(update)
-u=once(u,'export const reviewedEdition = {','const pairEdition = '+JSON.stringify(pairEdition)+'\nexport const reviewedEdition = {')
-u=once(u,"label: '16.24 · 12/24 · ResG 12/22'", "label: '16.24 · 双卡 12/25 · 三卡 12/24 · 出装 12/20'")
-u=once(u,'  private async verified(',`  private bySize(size: number) {
-    if (size===this.edition.bytes) return this.edition
-    if (this.edition===reviewedEdition && size===pairEdition.bytes) return pairEdition
-  }
-
-  private async verified(`)
-u=once(u,'    if (!info.isFile() || info.size !== this.edition.bytes) return',
-  '    const expected = this.bySize(info.size)\n    if (!info.isFile() || !expected) return')
-u=once(u,"hash.digest('hex') !== this.edition.sha256","hash.digest('hex') !== expected.sha256")
-u=once(u,'input.size !== this.edition.bytes','!this.bySize(input.size)')
-u=once(u,'    if (this.local?.compatible(base) && newerEdition(bundled?.info().version, this.edition))',
-  '    if (this.local?.compatible(base) && (newerEdition(bundled?.info().version, this.edition) || (this.local.info().version.pairDate && !bundled?.info().version.pairDate)))')
-u=once(u,'    const available = compatible && pack !== this.local && newerEdition(info?.version, this.edition)',
-  '    const available = compatible && ((pack !== this.local && newerEdition(info?.version, this.edition)) || (this.edition === reviewedEdition && !info?.version.pairDate))')
-u=once(u,"              : '已启用扩展，未发现更新的已核验版本。'",
-  "              : info?.version.pairDate ? '双卡 12/25 · 三卡 12/24 · 出装 12/20。保留榜外旧双卡。' : '已启用扩展，未发现更新的已核验版本。'")
-write(update,u)
-
-const types='src/shared/mayhem.ts'
-write(types,once(once(read(types),'export interface MayhemSource {','export interface MayhemSource {\n  pairDate?: string'),
-  'export interface MayhemChunk extends CommonObservations {',
-  'export interface MayhemChunk extends CommonObservations {\n  recentPairCount?: number\n  recentPairSingles?: Observation[]'))
-const loader='src/main/data/mayhemPack.ts'
-write(loader,once(read(loader),'      resgDate: header.resgDate','      pairDate: header.pairDate,\n      resgDate: header.resgDate'))
-const schema='src/main/data/mayhemSchema.ts'
-write(schema,once(read(schema),'    combos(value.pairs, 2) &&',`    combos(value.pairs, 2) &&
-    ((value.recentPairCount === undefined && value.recentPairSingles === undefined) ||
-      (typeof value.recentPairCount === 'number' && Number.isSafeInteger(value.recentPairCount) &&
-       value.recentPairCount>=0 && Array.isArray(value.pairs) &&
-       value.recentPairCount<=value.pairs.length && singles(value.recentPairSingles))) &&`))
-
-if(process.argv[2]==='rust') applyPerformanceChanges()
+installEditions(context)
+if(process.argv[2]==='rust') {
+  applyPerformanceChanges()
+  finish()
+}
