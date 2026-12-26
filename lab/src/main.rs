@@ -6,7 +6,7 @@ use tao::{
     event_loop::{ControlFlow, EventLoopBuilder, EventLoopProxy, EventLoopWindowTarget},
     window::{Window, WindowBuilder},
 };
-use wry::{WebView, WebViewBuilder};
+use wry::{WebView, WebViewBuilder, WebViewBuilderExtWindows};
 
 fn view(
     target: &EventLoopWindowTarget<String>,
@@ -26,6 +26,9 @@ fn view(
     let url = format!("{origin}{page}");
     let webview = WebViewBuilder::new()
         .with_transparent(hud)
+        .with_additional_browser_args(
+            r#"--js-flags="--max-old-space-size=384 --optimize-for-size --max-semi-space-size=4" --disable-features=SpareRendererForSitePerProcess,BackForwardCache,CalculateNativeWinOcclusion --renderer-process-limit=2"#,
+        )
         .with_url(&url)
         .with_navigation_handler(move |url| url.starts_with(&origin))
         .with_ipc_handler(move |req| {

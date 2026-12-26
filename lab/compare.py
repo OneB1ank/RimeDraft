@@ -1,4 +1,6 @@
 """Compare only the two desktop shells. All page content comes from the same offline smoke."""
+import ctypes as ct
+from ctypes import wintypes as wt
 import functools
 import http.server
 import json
@@ -39,6 +41,28 @@ class Replay(http.server.SimpleHTTPRequestHandler):
         super().end_headers()
 
 
+kernel = ct.WinDLL("kernel32", use_last_error=True)
+kernel.OpenProcess.argtypes = (wt.DWORD, wt.BOOL, wt.DWORD)
+kernel.OpenProcess.restype = wt.HANDLE
+kernel.QueryProcessCycleTime.argtypes = (wt.HANDLE, ct.POINTER(ct.c_ulonglong))
+kernel.QueryProcessCycleTime.restype = wt.BOOL
+kernel.CloseHandle.argtypes = (wt.HANDLE,)
+kernel.CloseHandle.restype = wt.BOOL
+
+
+def cycles(pid):
+    # Cumulative hardware cycles, never converted to milliseconds.
+    handle = kernel.OpenProcess(0x1000, False, pid)  # QUERY_LIMITED_INFORMATION
+    if not handle:
+        return None
+    try:
+        counter = ct.c_ulonglong()
+        if kernel.QueryProcessCycleTime(handle, ct.byref(counter)):
+            return counter.value
+    finally:
+        kernel.CloseHandle(handle)
+
+
 def snapshot(parent):
     tree = {}
     for proc in [parent, *parent.children(recursive=True)]:
@@ -46,7 +70,7 @@ def snapshot(parent):
             with proc.oneshot():
                 info = proc.memory_info()
                 cpu = proc.cpu_times()
-                tree[proc.pid] = [proc.name(), info.private / 1048576, info.rss / 1048576, cpu.user + cpu.system]
+                tree[proc.pid] = [proc.name(), info.private / 1048576, info.rss / 1048576, cpu.user + cpu.system, cycles(proc.pid)]
         except psutil.NoSuchProcess:
             pass
     return tree
@@ -62,15 +86,19 @@ def sample(name, parent, start):
     if name != 'background':
         assert min(len(t) for _, t in rows) >= 3, 'Missing renderer processes'
     # CPU is calculated only over stable process sets.
-    elapsed = cpu = 0
+    elapsed = cpu = ticks = 0
+    counted = True
     for (t0, a), (t1, b) in zip(rows, rows[1:]):
         if a.keys() == b.keys():
             elapsed += t1 - t0
+            counted = counted and all(a[k][4]!=None and b[k][4]!=None for k in a)
+            if counted:
+                ticks += sum(b[k][4] - a[k][4] for k in a)
             cpu += sum(b[k][3] - a[k][3] for k in a)
     assert elapsed >= 2
     return dict(private=statistics.median(sum(p[1] for p in t.values()) for _, t in rows),
                 rss=statistics.median(sum(p[2] for p in t.values()) for _, t in rows),
-                cpuMsSec=1000 * cpu / elapsed, seconds=elapsed, processes=len(rows[-1][1]), rows=rows)
+                cpuMsSec=1000 * cpu / elapsed, mcyclesSec=ticks / elapsed / 1e6 if counted else -1, seconds=elapsed, processes=len(rows[-1][1]), rows=rows)
 
 
 def run(kind, cmd, iteration):
@@ -116,12 +144,18 @@ def run(kind, cmd, iteration):
             after = snapshot(parent)
             if after.keys()==before.keys():
                 record['hoverCPU'] = 1000*sum(after[k][3]-before[k][3] for k in before)/4
+                if all(after[k][4]!=None and before[k][4]!=None for k in before):
+                    record['hoverMcycles'] = sum(after[k][4]-before[k][4] for k in before)/4e6
+        elif phase.startswith('confirmed '):
+            _, count, different = phase.split()
+            assert int(count)==192 and int(different)>=4
+            record['tooltipUpdates'] = int(count)
         elif phase == 'restore':
             restore = now
         elif phase == 'done':
             record['restoreMs'] = (now-restore)*1000
             done = True
-    assert child.wait(timeout=10)==0
+    assert child.wait(timeout=10)==0 and record['tooltipUpdates']==192
     print(name,{k:v for k,v in record.items() if not isinstance(v,dict)},flush=True)
     (out/(name+'.json')).write_text(json.dumps(record,indent=2),'utf8')
     return record

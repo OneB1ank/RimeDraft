@@ -64,7 +64,12 @@
       return b.top>=box.top-1 && b.bottom<=box.bottom+1
     })
     if(rows.length<4) throw Error('Too few visible rows')
+    const visited=new Set()
+    const titles=rows.map(b=>b.querySelector('span.truncate')?.textContent?.trim())
+    const preview=()=>document.querySelector('.hb-guide .fixed.bottom-11 .text-sm.font-bold')?.textContent?.trim()
+    if(!titles.every(Boolean)) throw Error('Missing augment names')
     post('hover')
+    let transitions=0
     for(let r=0;r<4;r++){
       let last=null
       for(let i=0;i<48;i++){
@@ -73,11 +78,17 @@
         row.dispatchEvent(new MouseEvent('mouseover',{bubbles:true,relatedTarget:last}))
         last=row
         await frame()
+        let tries=0
+        while(preview()!==titles[i%rows.length] && tries++<6) await frame()
+        if(preview()!==titles[i%rows.length]) throw Error('Hover missed '+titles[i%rows.length]+' got '+preview())
+        visited.add(preview())
+        transitions++
       }
       last.dispatchEvent(new MouseEvent('mouseout',{bubbles:true}))
       await frame()
     }
     post('endHover')
+    post('confirmed '+transitions+' '+visited.size)
     await wait(500)
     post('open')
   }
