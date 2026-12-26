@@ -14,6 +14,8 @@ export function native({read,write,once,asset}) {
   },6100)`)
   s=once(s,"      main.minimize()\n      await profile('minimized')\n      main.restore()\n      await waitFor(main,ready)",asset('sleepCheck.inc'))
   s=once(s,"  await check(\n    'CN stats privacy UI",asset('linkCheck.inc')+"\n  await check(\n    'CN stats privacy UI")
+  const choiceLoop="      for(const id of ['1373','1068']){"
+  s=once(s,choiceLoop,asset('choiceCheck.inc')+'\n'+choiceLoop)
   s=once(s,"import { createSimulatorScene }","import { createSimulatorScene, makeDefaultCardSlots }")
   const next="  await check(\n    'unknown connected mode clears live HUD"
   s=once(s,next,asset('hudCheck.inc')+'\n'+next)
@@ -22,6 +24,12 @@ export function native({read,write,once,asset}) {
     '      console.error("RD_TIMEOUT",await evaluate(window,"document.body.innerText.slice(0,1400)"))\n'+
     '      await writeFile(join(reportDir,"timeout.png"),(await window.webContents.capturePage()).toPNG())\n'+
     '      throw new Error(`Renderer condition timed out: ${expression}`)\n    }')
+  s=once(s,"      await waitFor(main, \"document.body.innerText.includes('助手设置中心')\")",`      await waitFor(main, "document.body.innerText.includes('助手设置中心')")
+      assert.equal(await evaluate(main,\`(() => {
+        const detail={controls:null}
+        document.dispatchEvent(new CustomEvent('rimedraft:park',{detail}))
+        return detail.controls
+      })()\`),null,'Never unload a settings form')`)
   s=once(s,'}, 165_000)','}, 230_000)')
   write(file,s)
   const launch='scripts/run-native-smoke.mjs'

@@ -1,0 +1,96 @@
+import React, { useLayoutEffect, useRef, useState } from 'react'
+import { catalogWindow } from '../hooks/catalogWindow'
+
+type Props = {
+  cards: string[]
+  filter: string
+  children: (id: string) => React.ReactNode
+}
+
+// The wide catalog has one column. Its narrow popover uses two. Measure
+// rows, not individual card offsets, so the final odd card remains reachable.
+export function ChoiceWindow({cards,filter,children}:Props) {
+  const ref=useRef<HTMLDivElement>(null)
+  const focus=useRef(-1)
+  const [range,setRange]=useState({first:0,last:24,top:0,bottom:0})
+  const count=cards.length
+  useLayoutEffect(()=>{
+    const host=ref.current
+    if (!host) return
+    const ruler=host.querySelector<HTMLElement>('.rd-ruler')!
+    let step=0, columns=1, rows=0, height=0
+    let offset=0
+    host.scrollTop=0
+    function update(top:number,reveal=-1) {
+      if (!height || !step) return
+      const next=catalogWindow(rows,height,step,top,Math.floor(reveal/columns))
+      if (Math.abs(host!.scrollTop-next.top)>0.5) host!.scrollTop=next.top
+      offset=next.top
+      const first=next.start*columns, last=Math.min(count,next.end*columns)
+      const tail=Math.max(0,rows-next.end)
+      setRange(old=>old.first===first && old.last===last && old.top===next.start && old.bottom===tail
+        ? old : {first,last,top:next.start,bottom:tail})
+    }
+    const measure=()=>{
+      const size=ruler.getBoundingClientRect().height
+      const visible=host.clientHeight
+      if (!visible || !size) return
+      const index=step ? (offset/step)*columns : 0
+      columns=getComputedStyle(host).display==='grid'?2:1
+      step=size
+      height=visible
+      rows=Math.ceil(count/columns)
+      update(index*step/columns)
+    }
+    const scroll=()=>update(host.scrollTop)
+    const key=(event:KeyboardEvent)=>{
+      if (event.ctrlKey || event.altKey || event.metaKey || !step) return
+      const el=event.target
+      if (!(el instanceof HTMLButtonElement)) return
+      const at=Number(el.parentElement?.dataset.rdChoice)
+      if (!Number.isInteger(at)) return
+      const page=Math.max(1,Math.floor(height/step))*columns
+      const jumps:Record<string,number>={
+        Home:0,End:count-1,ArrowUp:at-columns,ArrowDown:at+columns,PageUp:at-page,PageDown:at+page
+      }
+      if (columns===2) {
+        jumps.ArrowLeft=at-1
+        jumps.ArrowRight=at+1
+      }
+      if (!Object.hasOwn(jumps,event.key)) return
+      event.preventDefault()
+      const index=Math.max(0,Math.min(count-1,jumps[event.key]))
+      const found=host.querySelector<HTMLButtonElement>('[data-rd-choice="'+index+'"] button')
+      if (found) found.focus({preventScroll:true})
+      else focus.current=index
+      update(host.scrollTop,index)
+    }
+    measure()
+    const resize=new ResizeObserver(measure)
+    resize.observe(host)
+    resize.observe(ruler)
+    host.addEventListener('scroll',scroll,{passive:true})
+    host.addEventListener('keydown',key)
+    return ()=>{
+      resize.disconnect()
+      focus.current=-1
+      host.removeEventListener('scroll',scroll)
+      host.removeEventListener('keydown',key)
+    }
+  },[count,filter])
+  useLayoutEffect(()=>{
+    if (focus.current>=0) {
+      ref.current?.querySelector<HTMLButtonElement>('[data-rd-choice="'+focus.current+'"] button')?.focus({preventScroll:true})
+      focus.current=-1
+    }
+  },[range])
+  const from=range.first<count ? range.first : 0
+  const to=Math.min(count,Math.max(from+1,range.last))
+  return <div className="hb-choices rd-choices" ref={ref} data-count={count}
+    style={{'--before':range.top, '--after':range.bottom} as React.CSSProperties}>
+    <span aria-hidden className="rd-ruler"/>
+    {cards.slice(from,to).map((id,i)=>
+      <div key={id} data-rd-choice={from+i}>{children(id)}</div>)}
+    {!count && <p className="hb-blank">没有匹配的强化</p>}
+  </div>
+}

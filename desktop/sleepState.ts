@@ -1,6 +1,6 @@
 import { useLayoutEffect, useState } from 'react'
 
-const scrollHosts = '.hb-list,.hb-lab-results,[data-rd-rank],.hb-guide .overflow-y-auto'
+const scrollHosts = '.hb-list,.hb-lab-results,.hb-choices,[data-rd-rank],.hb-guide .overflow-y-auto'
 const values = new Map<string, unknown>()
 let restored: Record<string, unknown> = Object.create(null)
 
@@ -24,6 +24,8 @@ export function restoreGuide(raw: unknown, heroes: object, augments: object) {
     pick('filter:'+hero)
     pick('view:'+hero, ['matches','stages','bands','skills'])
     pick('round:'+hero, ['1','2','3','4'])
+    if (typeof state['archive:'+hero] === 'boolean') fields['archive:'+hero] = state['archive:'+hero]
+    pick('group:'+hero, ['all','three','large'])
     pick('tier:'+hero, ['prismatic','gold','silver'])
     const ids = state['selected:'+hero]
     if (Array.isArray(ids) && ids.length <= 2 && new Set(ids).size === ids.length &&
@@ -76,8 +78,10 @@ export function useGuideSleep(ready: boolean, id: string | null) {
     if (!positions) restored = Object.create(null)
     const park = (e: Event) => {
       if (!document.querySelector('.hb-guide') || document.querySelector(
-        '[role="dialog"],[role="alertdialog"],[data-shortcut-recording="true"],.hb-purchases'
+        '[role="dialog"],[role="alertdialog"],[data-shortcut-recording="true"],.hb-purchases,.hb-community-toggle[aria-expanded="true"],.rd-formation details[open]'
       )) return
+      const toggle=document.querySelector<HTMLElement>('.hb-toggle-picker[aria-expanded="true"]')
+      if (toggle?.getClientRects().length) return
       const body = JSON.stringify({ hero: id, ...Object.fromEntries(values), scroll: hosts().map(el => el.scrollTop) })
       if (body.length > 8192) return
       if (e instanceof CustomEvent && e.detail) e.detail.controls = body

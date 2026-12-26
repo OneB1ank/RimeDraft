@@ -53,6 +53,7 @@
       await waitFor(main,combo)
       await settleImages(main)
       await writeFile(join(reportDir,'formation.png'),(await main.webContents.capturePage()).toPNG())
+      await profile('linkedGuide')
       const explain='document.querySelector(".hb-next-row button[aria-label$=搭配依据]")'
       await waitFor(main,explain)
       await evaluate(main,explain+'.click()')
@@ -73,6 +74,15 @@
         assert.equal(await evaluate(main,input+'.value'),hero)
         assert.equal(await evaluate(main,record),evidence)
       }
+      const details=`[...document.querySelectorAll('.hb-lab-nav button')].find(b=>b.innerText==='出装明细')`
+      await waitFor(main,details)
+      await evaluate(main,details+'.click()')
+      await waitFor(main,"document.querySelector('.hb-purchases')")
+      assert.equal(await evaluate(main,`(() => {
+        const detail={controls:null}
+        document.dispatchEvent(new CustomEvent('rimedraft:park',{detail}))
+        return detail.controls
+      })()`),null,'Never unload a purchase detail view')
     } finally {
       syncService.getHeroBundle=normalGetHero
       main.setContentSize(1280,720)

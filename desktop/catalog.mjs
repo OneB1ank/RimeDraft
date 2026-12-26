@@ -1,0 +1,97 @@
+// The hero overview only needs the most common pair and triple. The
+// clickable table below still exposes every published observation.
+export function catalog({read,write,asset,once,between}) {
+  const components='src/renderer/src/components/'
+  const patch=(path,fn)=>write(components+path,fn(read(components+path)))
+  write(components+'ChoiceWindow.tsx',asset('ChoiceWindow.tsx'))
+  patch('GuideOverview.tsx',s=>{
+    s=once(s,'  matchingCombos,','  featuredCombos,')
+    s=between(s,'  const combos = data ? matchingCombos(data, [])','  return (',
+      '  const featured = useMemo(()=>data ? featuredCombos(data) : [],[data])\n')
+    s=once(s,'{!combos.length && (','{!featured.length && (')
+    return once(s,'ARAMKit {data.source.kitDate}　/　ARAMGG · PEARLJAM {data.source.trioDate}',
+      "ARAMKit {data.source.kitDate}{data.source.pairDate && ' · 双卡 ' + data.source.pairDate}　/　ARAMGG 三卡 {data.source.trioDate}")
+  })
+  patch('guideRows.ts',s=>once(s,'export function matchingCombos(',`
+export function featuredCombos(data:MayhemGuide) {
+  type Match = ReturnType<typeof matchingCombos>[number]
+  let pair:Match|undefined, trio:Match|undefined
+  for(const source of ['ARAMKit','ResG','ARAMGG'] as const) {
+    const table=source==='ARAMKit' ? data.pairs : source==='ResG' ? data.resg?.pairs ?? [] : data.trios
+    for(const [ids,games,rate] of table) {
+      if (ids.length===2 && (!pair || games>pair.games)) pair={ids,games,rate,source}
+      if (ids.length===3 && (!trio || games>trio.games)) trio={ids,games,rate,source}
+    }
+  }
+  return [pair,trio].filter((v):v is Match=>!!v)
+}
+
+export function matchingCombos(`))
+  patch('MayhemExplorer.tsx',s=>{
+    s="import { ChoiceWindow } from './ChoiceWindow'\n"+s
+    s=once(s,'            <div className="hb-choices">\n              {cards.map((id) => (',
+      '            <ChoiceWindow cards={cards} filter={view+":"+query+":"+withCombos}>\n              {(id) => (')
+    s=once(s,`              ))}
+              {!cards.length && <p className="hb-blank">没有匹配的强化</p>}
+            </div>`,`              )}
+            </ChoiceWindow>`)
+    s=once(s,'  const [visibleCount, setVisibleCount]',`  const [archive,setArchive] = useGuideField('archive:'+data.heroId,false)
+  const [group,setGroup] = useGuideField<'all'|'three'|'large'>('group:'+data.heroId,'all')
+  const [visibleCount, setVisibleCount]`)
+    s=once(s,'  useEffect(() => setVisibleCount(24), [data, selected])',
+      '  useEffect(() => setVisibleCount(24), [data, selected, group])')
+    s=once(s,'    const rows = matchingCombos(data, selected)',"    const rows = view==='matches' ? matchingCombos(data, selected) : []")
+    s=once(s,'  }, [data, selected, initialCards])','  }, [data, selected, initialCards, view])')
+    s=once(s,'  const byId = useMemo(',`  const triples=useMemo(()=>combos.filter(row=>row.ids.length===3),[combos])
+  const listed=useMemo(()=>group==='three' ? triples
+    : group==='large' ? combos.filter(row=>row.games>=500) : combos, [combos,triples,group])
+  const expanded=!selected.length || !combos.length || archive || pinned
+  const byId = useMemo(`)
+    s=once(s,`                    <h2>实测组合</h2>
+                    <small>{combos.length} 组</small>
+                  </div>
+                  <small>{pinned ? '概览组合置顶' : '按场次排序'} · 组合胜率</small>
+                </div>
+                {combos.slice(0, visibleCount).map`,`                    <h2>实测组合</h2>
+                    <small>{combos.length} 条 · {triples.length} 组三卡</small>
+                  </div>
+                  {selected.length>0 && combos.length>0 && !pinned ? (
+                    <button className="hb-link" type="button" aria-expanded={expanded}
+                      onClick={()=>setArchive(!archive)}>{expanded?'收起明细':'查看全部记录'}</button>
+                  ) : <small>{pinned ? '概览组合置顶' : '按场次排序'} · 组合胜率</small>}
+                </div>
+                {expanded && <>
+                <div className="hb-rounds rd-groups" role="group" aria-label="筛选实测组合">
+                  {(['all','three','large'] as const).map(k=><button key={k} type="button"
+                    aria-pressed={group===k} onClick={()=>setGroup(k)}>
+                    {k==='all'?'全部':k==='three'?'仅三卡':'至少 500 场'}
+                  </button>)}
+                  <small>{listed.length} 条</small>
+                </div>
+                {listed.slice(0, visibleCount).map`)
+    s=once(s,'aria-current={pinned && i === 0 ? true : undefined}', 'aria-current={pinned && ids === combos[0]?.ids && i === 0 ? true : undefined}')
+    s=once(s,'{visibleCount < combos.length && (','{visibleCount < listed.length && (')
+    s=once(s,'Math.min(combos.length - visibleCount, 24)','Math.min(listed.length - visibleCount, 24)')
+    s=once(s,'                {!combos.length && (',`                {!!combos.length && !listed.length && <p className="hb-blank">这个筛选条件下暂时没有记录。</p>}
+                {!combos.length && (`)
+    return once(s,'              </section>\n              {data.source.patch ===', '                </>}\n              </section>\n              {data.source.patch ===')
+  })
+  patch('NextAugmentPanel.tsx',s=>{
+    s=once(s,'            <p className="hb-hint">','            {!rows.some(row=>expanded===[...selected,row.id].join("-")) && <p className="hb-hint">')
+    s=once(s,'            </p>\n          </>','            </p>}\n          </>')
+    return s
+  })
+  const css='src/renderer/src/theme/explorer.css'
+  write(css,read(css)+`
+.rd-choices { padding-block:0; margin-block:.35rem; --row:2.4rem; position:relative; overflow-anchor:none; align-content:start; scrollbar-gutter:stable; }
+.rd-choices .rd-ruler { height:var(--row); position:absolute; inset:0 auto auto 0; width:1px; visibility:hidden; pointer-events:none; }
+.rd-choices::before,.rd-choices::after { content:''; display:block; grid-column:1/-1; }
+.rd-choices::before { height:calc(var(--before)*var(--row)); }
+.rd-choices::after { height:calc(var(--after)*var(--row)); }
+.rd-choices [data-rd-choice] { height:var(--row); min-width:0; }
+.rd-choices [data-rd-choice]>button { height:100%; }
+.rd-choices .hb-blank { grid-column:1/-1; }
+.rd-groups { gap:.32rem; flex-wrap:wrap; padding:0 0 .6rem; }
+.rd-groups small { margin-left:auto; }
+`)
+}

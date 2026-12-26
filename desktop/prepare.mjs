@@ -4,6 +4,7 @@ import { installEditions } from './editions.mjs'
 import { optimizePack } from './packCache.mjs'
 import { brand } from './brand.mjs'
 import { hibernate } from './hibernate.mjs'
+import { catalog } from './catalog.mjs'
 import { routes } from './routes.mjs'
 import { native } from './native.mjs'
 import { optimize } from './optimize.mjs'
@@ -71,6 +72,7 @@ function finish() {
   optimizePack(context)
   hibernate(context)
   routes(context)
+  catalog(context)
   native(context)
   for (const name of ['rimeFormation.test.ts','rimeView.test.tsx'])
     write('tests/'+name,asset(name))
@@ -84,6 +86,13 @@ function finish() {
   const pkg=JSON.parse(read('package.json'))
   pkg.version='0.2.0'
   pkg.build.win.icon='resources/rimedraft.ico'
+  // All Windows runtime assets are already installed next to app.asar.
+  // Do not bundle a second copy of seed data, native files or artwork.
+  assert.ok(pkg.build.files.includes('resources/**/*'))
+  pkg.build.files=pkg.build.files.filter(pattern=>!pattern.replace(/^!/,'').startsWith('resources/'))
+  const seed=pkg.build.win.extraResources.find(row=>row.to==='seed-data')
+  assert.ok(seed)
+  seed.filter=['seed-bundle.json','augment-icon-fingerprints.json','augment-ocr-aliases.json']
   const ocr=pkg.build.win.extraResources.find(row=>row.to==='native/hexbuddy-ocr.exe')
   assert.ok(ocr)
   ocr.from='resources/native/rimedraft-ocr.exe'
@@ -98,6 +107,8 @@ function finish() {
     "src/renderer/index.html",
     "src/renderer/src/App.tsx",
     "src/renderer/src/MainWorkspace.tsx",
+    "src/renderer/src/components/GuideOverview.tsx",
+    "src/renderer/src/components/guideRows.ts",
     "src/renderer/src/components/HeroGuide.tsx",
     "src/renderer/src/components/MayhemExplorer.tsx",
     "src/renderer/src/components/NextAugmentPanel.tsx",
@@ -106,6 +117,7 @@ function finish() {
     "src/renderer/src/components/nextAugments.ts",
     "src/renderer/src/features/hud/components/HudFountainRoadmap.tsx",
     "src/renderer/src/features/hud/components/SpatialCardBadge.tsx",
+    "src/renderer/src/features/settings/hooks/useDiagnosticReports.ts",
     "src/renderer/src/features/settings/sections/AboutDiagnosticsSection.tsx",
     "src/renderer/src/features/settings/sections/DiagnosticReportsSection.tsx",
     "src/renderer/src/features/settings/sections/ExperimentalClientSection.tsx",

@@ -9,6 +9,12 @@ export function brand({read,write,once,between,asset}) {
     'src/main/ipc/registerSystemAndPrefsIpc.ts','src/main/ipc/registerDataAndGameIpc.ts',
     'src/main/game/experimentalPrepService.ts',
     ...['ExperimentalClient','AboutDiagnostics','UpdateChannel'].map(n=>ui+'features/settings/sections/'+n+'Section.tsx')]) patch(file,rename)
+  // Accept receipts only for this project's issue tracker, even in the
+  // optional local history of a migrated settings directory.
+  for(const file of ['src/main/ipc/registerDiagnosticReportsIpc.ts',
+    ui+'features/settings/hooks/useDiagnosticReports.ts','src/shared/diagnosticReports.ts']) {
+    patch(file,s=>once(s,'mik-myp\\/hex-aram-assistant\\/issues','OneB1ank\\/RimeDraft\\/issues'))
+  }
   // A fork must never forward a report (including an existing local queue)
   // to the original maintainer. Export remains local. No diagnostics in URLs.
   patch(ui+'features/settings/sections/DiagnosticReportsSection.tsx',s=>

@@ -2,6 +2,8 @@ import React from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { it, expect } from 'vitest'
 import { mayhemFixture } from './helpers/mayhemFixture'
+import { ChoiceWindow } from '../src/renderer/src/components/ChoiceWindow'
+import { featuredCombos, matchingCombos } from '../src/renderer/src/components/guideRows'
 import { restoreGuide } from '../src/renderer/src/hooks/sleepState'
 import { CardEvidence } from '../src/renderer/src/components/CardEvidence'
 import { nextAugments } from '../src/renderer/src/components/nextAugments'
@@ -62,4 +64,15 @@ it('identifies both pair cohorts and the exact triple without inventing or addin
 it('discards invalid, stale and oversized sleep controls',()=>{
   for(const body of [undefined, 1, '{', '{"hero":"unknown"}', ' '.repeat(8193)])
     expect(restoreGuide(body,seed.heroes,seed.augments)).toBeUndefined()
+})
+
+it('chooses the most played observations without sorting full catalogs or mounting off-screen choices',()=>{
+  const sample:MayhemGuide={...data,resg:{...data.resg!,pairs:[[['1068','1373'],4617,.4421]]}}
+  const all=matchingCombos(sample,[])
+  expect(featuredCombos(sample)).toEqual([2,3].map(n=>all.find(r=>r.ids.length===n)))
+  expect(featuredCombos({...sample,pairs:[],trios:[],resg:undefined})).toEqual([])
+  const cards=Object.keys(seed.augments)
+  const html=renderToStaticMarkup(<ChoiceWindow cards={cards} filter="all">{id=><button>{id}</button>}</ChoiceWindow>)
+  expect(cards.length).toBeGreaterThan(100)
+  expect(html.match(/<button/g)?.length).toBe(24)
 })

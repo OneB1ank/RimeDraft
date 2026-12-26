@@ -4,6 +4,11 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+    inputs:
+      compare_v8:
+        description: Repeat the optional V8 nursery comparison
+        type: boolean
+        default: false
 permissions:
   contents: read
 concurrency:
@@ -107,6 +112,7 @@ jobs:
           if ($LASTEXITCODE) { throw 'native tests' }
           Copy-Item -Recurse .qa/native-win32-x64 ../dist/rust
       - name: Compare a smaller nursery in the same production renderer
+        if: github.event_name == 'workflow_dispatch' && inputs.compare_v8
         working-directory: .plus-build
         env:
           RD_SPACE: '2'
@@ -133,10 +139,20 @@ jobs:
             if (!(Test-Path "$base/$path" -PathType Leaf)) { throw "Missing file $path" }
           }
           if (Test-Path "$base/resources/native/hexbuddy-ocr.exe") { throw 'Legacy helper packaged' }
+          foreach ($name in 'seed-bundle.json','augment-icon-fingerprints.json','augment-ocr-aliases.json') {
+            if ((Get-FileHash "resources/seed-data/$name").Hash -ne (Get-FileHash "$base/resources/seed-data/$name").Hash) { throw "Missing or damaged seed $name" }
+          }
+          foreach ($name in 'LICENSE','README.md','NOTICE.md') {
+            if ((Get-FileHash "../$name").Hash -ne (Get-FileHash "$base/resources/licenses/RimeDraft/$name").Hash) { throw "Missing notice $name" }
+          }
+          if ((Get-FileHash ../target/release/rimedraft.dll).Hash -ne (Get-FileHash "$base/resources/native/rimedraft.dll").Hash) { throw 'Wrong Rust binary' }
+          if ((Get-FileHash resources/native/hexbuddy-ocr.exe).Hash -ne (Get-FileHash "$base/resources/native/rimedraft-ocr.exe").Hash) { throw 'Wrong native OCR helper' }
+          if (Get-ChildItem -LiteralPath $base -Filter *.hbm -Recurse) { throw 'Full data archive included' }
+          Copy-Item "$base/resources/native/rimedraft-ocr.exe" ../dist/rimedraft-ocr.exe
           $exe = Get-Item "$base/RimeDraft.exe"
           if ($exe.VersionInfo.ProductName -ne 'RimeDraft') { throw 'Incorrect product' }
           Copy-Item release/RimeDraft-Portable-0.2.0.exe ../dist/
-          $hash = Get-FileHash ../dist/*.exe
+          $hash = Get-FileHash ../dist/RimeDraft-Portable-0.2.0.exe
           Write-Output "Windows portable SHA256 $($hash.Hash)"
           $hash.Hash | Set-Content -Encoding ascii ../dist/portable.sha256
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
@@ -155,6 +171,7 @@ jobs:
             .plus-build/.qa/native-win32-x64/*.json
             .plus-build/.qa/native-win32-x64/*.png
             target/release/rimedraft.dll
+            dist/rimedraft-ocr.exe
             dist/portable.sha256
           include-hidden-files: true
           retention-days: 5
