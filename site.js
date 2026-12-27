@@ -69,13 +69,21 @@ const descriptions = {
   ornn: '回到泉水，按手里的金币和散件看出装。'
 };
 let activeScene = 0;
+const lead = one('.lead');
+const prefersStill = matchMedia('(prefers-reduced-motion: reduce)');
 function selectScene(index) {
+  const previous = activeScene;
   activeScene = (index + scenes.length) % scenes.length;
   const selected = scenes[activeScene];
   const key = selected.dataset.scene;
   hero.dataset.scene = key;
   scenes.forEach(button => button.setAttribute('aria-pressed', String(button === selected)));
-  one('.lead').textContent = descriptions[key];
+  lead.textContent = descriptions[key];
+  if (previous !== activeScene && !prefersStill.matches && lead.animate) {
+    lead.getAnimations().forEach(animation => animation.cancel());
+    lead.animate([{ opacity: .2, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }],
+                 { duration: 400, easing: 'ease-out' });
+  }
   one('#tour').href = '#' + selected.dataset.demo;
   showPanel(document.getElementById(selected.dataset.demo));
   one('.counter b').textContent = String(activeScene + 1).padStart(2, '0');
@@ -102,7 +110,7 @@ function onSwipe(element, handler) {
   }, { passive: true });
   element.addEventListener('touchcancel', () => { start = null; }, { passive: true });
   element.addEventListener('touchend', event => {
-    if (!start || window.visualViewport?.scale > 1) return;
+    if (!start || event.touches.length || window.visualViewport?.scale > 1) return;
     const dx = event.changedTouches[0].clientX - start.clientX;
     const dy = event.changedTouches[0].clientY - start.clientY;
     if (Math.abs(dx) > 55 && Math.abs(dx) > 2 * Math.abs(dy)) handler(dx < 0 ? 1 : -1);
@@ -121,12 +129,39 @@ const canShow = typeof viewer.showModal === 'function';
 const selectedShot = new Map();
 one('.tabs').setAttribute('role', 'tablist');
 
+// Frame a detail in place; opening the viewer always gives the uncropped screenshot.
+function setDetail(shot, enabled) {
+  shot.classList.toggle('focused', enabled);
+  const tool = one('.focus-tool', shot);
+  one('use', tool).setAttribute('href', enabled ? '#restore' : '#magnify');
+  one('span', tool).textContent = enabled ? '查看全貌' : '细看' + shot.dataset.detail;
+  if (enabled) tool.setAttribute('aria-describedby', shot.id + '-note');
+  else tool.removeAttribute('aria-describedby');
+}
+shots.forEach(shot => {
+  const tool = one('#focus-tool').content.firstElementChild.cloneNode(true);
+  const image = one('img', shot);
+  image.id = shot.id + '-image';
+  one('.detail-note', shot).id = shot.id + '-note';
+  tool.setAttribute('aria-controls', image.id);
+  one('figcaption a', shot).before(tool);
+  setDetail(shot, false);
+  tool.addEventListener('click', () => setDetail(shot, !shot.classList.contains('focused')));
+});
+
 function showShot(panel, shot) {
+  const previous = selectedShot.get(panel);
+  if (previous === shot) return;
   selectedShot.set(panel, shot);
-  all('.shot', panel).forEach(item => { item.hidden = item !== shot; });
+  const examples = all('.examples p', panel);
+  all('.shot', panel).forEach((item, index) => {
+    examples[index].hidden = item.hidden = item !== shot;
+  });
   all('.switches a', panel).forEach(link => {
     link.setAttribute('aria-pressed', String(link.hash === '#' + shot.id));
   });
+  // Keep the current magnification when comparing two examples in the same tab.
+  setDetail(shot, previous?.classList.contains('focused') || false);
 }
 function showPanel(panel) {
   panels.forEach((item, index) => {
@@ -146,7 +181,11 @@ tabs.forEach((tab, index) => {
   tab.setAttribute('role', 'tab');
   tab.setAttribute('aria-controls', panel.id);
   panel.setAttribute('role', 'tabpanel');
-  panel.tabIndex = 0;
+  const choices = all('.switches a', panel);
+  onSwipe(one('.shots', panel), delta => {
+    const index = choices.findIndex(link => link.getAttribute('aria-pressed') === 'true');
+    choices[(index + delta + choices.length) % choices.length].click();
+  });
   tab.addEventListener('click', event => {
     event.preventDefault();
     showPanel(panel);
@@ -160,7 +199,7 @@ tabs.forEach((tab, index) => {
     tabs[dest].focus({ preventScroll: true });
     tabs[dest].click();
   });
-  all('.switches a', panel).forEach(link => {
+  choices.forEach(link => {
     const shot = one(link.hash);
     link.setAttribute('role', 'button');
     link.setAttribute('aria-controls', shot.id);
@@ -233,12 +272,12 @@ zoom.addEventListener('click', () => {
   // On a narrow display, start at the recommendation or the evidence column.
   const targets = {
     'shot-hud-third': [.26, .23],
-    'shot-hud-four-detail': [.15, .23],
+    'shot-hud-four-detail': [.86, .23],
     'shot-overview': [.41, .43],
     'shot-guide': [.36, .44],
-    'shot-base-links': [.88, .42],
+    'shot-base-links': [.30, .40],
     'shot-evidence': [.88, .53],
-    'shot-formation': [.87, .68]
+    'shot-formation': [.55, .75]
   };
   const shot = shots[slide];
   const focus = shot.classList.contains('fountain') ? [.5, .13] : [.5, .42];

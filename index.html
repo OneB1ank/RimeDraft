@@ -38,6 +38,8 @@
       <symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></symbol>
       <symbol id="menu" viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></symbol>
       <symbol id="close" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></symbol>
+      <symbol id="magnify" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6M7 10h6m-3-3v6"/></symbol>
+      <symbol id="restore" viewBox="0 0 24 24"><path d="M9 4v5H4m11-5v5h5M4 15h5v5m11-5h-5v5"/></symbol>
       <symbol id="expand" viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5M9 20H4v-5"/></symbol>
       <symbol id="cards" viewBox="0 0 24 24"><path d="m4.5 6.5-3 1 3 11 1-.25m14-11.75 3 1-3 11-1-.25"/><rect x="7" y="3" width="10" height="17" rx="1.5"/><path d="m12 8 2 3.5-2 3.5-2-3.5Z"/></symbol>
       <symbol id="chart" viewBox="0 0 24 24"><path d="M3 4v16h18M7 16v-4m5 4V6m5 10V9"/></symbol>
@@ -51,10 +53,10 @@
     <div class="wrap bar">
       <a class="brand" href="#home" aria-label="霜策 RimeDraft 首页"><img src="assets/rimedraft.svg" width="40" height="40" alt=""><b>霜策</b><span>RimeDraft</span></a>
       <nav id="nav" aria-label="主导航">
-        <a href="#home" aria-current="location">首页</a>
-        <a href="#preview">实机预览</a>
-        <a href="#start">快速上手</a>
-        <a href="#faq">常见问题</a>
+        <a href="#home" aria-current="location">首页<span lang="en" aria-hidden="true">HOME</span></a>
+        <a href="#preview">实机预览<span lang="en" aria-hidden="true">IN GAME</span></a>
+        <a href="#start">快速上手<span lang="en" aria-hidden="true">GUIDE</span></a>
+        <a href="#faq">常见问题<span lang="en" aria-hidden="true">FAQ</span></a>
       </nav>
       <div class="tools">
         <a class="github" href="https://github.com/OneB1ank/RimeDraft" aria-label="GitHub 源码" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true" class="icon"><use href="#github"/></svg><span>GitHub</span><svg aria-hidden="true" class="icon"><use href="#external"/></svg></a>
@@ -88,13 +90,13 @@
           <div class="counter" aria-hidden="true"><b>01</b><span></span>03</div>
           <div class="portraits" role="group" aria-label="切换首页场景">
             <button type="button" data-scene="ashe" data-demo="pick" aria-pressed="true" aria-label="艾希，局内选卡">
-              <span class="portrait"><img src="assets/splash/Ashe_0.jpg" alt="" width="1215" height="717"></span><span>局内选卡</span>
+              <span class="portrait"><span class="crop"><img src="assets/splash/Ashe_0.jpg" alt="" width="1215" height="717"></span></span><span>局内选卡</span>
             </button>
             <button type="button" data-scene="fate" data-demo="hero" aria-pressed="false" aria-label="崔斯特，英雄图鉴">
-              <span class="portrait"><img src="assets/splash/TwistedFate_0.jpg" alt="" width="1215" height="717" fetchpriority="low"></span><span>英雄图鉴</span>
+              <span class="portrait"><span class="crop"><img src="assets/splash/TwistedFate_0.jpg" alt="" width="1215" height="717" fetchpriority="low"></span></span><span>英雄图鉴</span>
             </button>
             <button type="button" data-scene="ornn" data-demo="items" aria-pressed="false" aria-label="奥恩，泉水出装">
-              <span class="portrait"><img src="assets/splash/Ornn_0.jpg" alt="" width="1215" height="717" fetchpriority="low"></span><span>泉水出装</span>
+              <span class="portrait"><span class="crop"><img src="assets/splash/Ornn_0.jpg" alt="" width="1215" height="717" fetchpriority="low"></span></span><span>泉水出装</span>
             </button>
           </div>
           <button type="button" class="switch-next" aria-label="下一幕"><svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></button>
@@ -105,7 +107,7 @@
       <div class="wrap">
         <div class="section-title">
           <div>
-            <p class="overline"><span class="rule"></span>IN GAME</p>
+            <p class="overline" lang="en"><span class="rule"></span>IN GAME<span class="rule"></span></p>
             <h2 id="preview-title">实机预览</h2>
           </div>
           <div class="tabs" aria-label="选择功能" role="group">
@@ -115,115 +117,136 @@
             <a href="#items" id="tab-items"><svg aria-hidden="true" class="icon"><use href="#shop"/></svg>泉水出装</a>
           </div>
         </div>
+        <template id="focus-tool">
+          <button type="button" class="focus-tool">
+            <svg aria-hidden="true" class="icon"><use href="#magnify"/></svg><span></span>
+          </button>
+        </template>
         <div class="scene" id="pick" aria-labelledby="tab-pick">
           <div class="scene-copy">
-            <p class="number">01 <span></span> 局内选卡</p>
             <h3>选卡时，一眼看清搭配</h3>
-            <p>每张卡的提示都在对应位置。比如已经选了「缩小引擎」，导入扩展后，就能在「大法师」上方看到这组搭配的场次。</p>
+            <div class="examples" aria-live="polite">
+              <p>每张卡上方都有对应的提示。已选「缩小引擎」时，导入扩展就能看到它和「大法师」一起出现过多少场。</p>
+              <p>遇到四选一，提示也会跟着排成四列。「沃格勒特的巫师帽」就在最右侧，对着卡牌看就行。</p>
+            </div>
             <div class="switches" role="group" aria-label="选择局内选卡截图">
               <a href="#shot-hud-third">三选一</a>
               <a href="#shot-hud-four-detail">四选一</a>
             </div>
           </div>
           <div class="shots">
-            <figure id="shot-hud-third" class="shot">
+            <figure id="shot-hud-third" data-detail="搭配提示" class="shot">
               <a class="enlarge" href="assets/screens/hud-third.png" aria-label="放大查看三选一截图">
                 <img alt="艾希第三轮三选一，卡位上方分别显示大法师、你摸不到、回归基本功的搭配提示" src="assets/screens/hud-third.png" width="1024" height="720" loading="lazy">
+                <span class="detail-note"><strong>大法师 + 缩小引擎</strong>双卡共 70,481 场</span>
                 <span class="zoom"><svg aria-hidden="true" class="icon"><use href="#expand"/></svg></span>
               </a>
-              <figcaption><svg aria-hidden="true" class="icon"><use href="#display"/></svg><span>模拟对局 · 选卡浮窗</span><a href="assets/screens/hud-third.png" target="_blank" rel="noopener">大图<svg aria-hidden="true" class="icon"><use href="#external"/></svg></a></figcaption>
+              <figcaption><svg aria-hidden="true" class="icon"><use href="#display"/></svg><span>模拟对局 · 选卡浮窗</span><a href="assets/screens/hud-third.png" target="_blank" rel="noopener">原图<svg aria-hidden="true" class="icon"><use href="#external"/></svg></a></figcaption>
             </figure>
-            <figure id="shot-hud-four-detail" class="shot">
+            <figure id="shot-hud-four-detail" data-detail="第四张卡" class="shot">
               <a class="enlarge" href="assets/screens/hud-four-detail.png" aria-label="放大查看四选一截图">
                 <img alt="艾希四选一，四个提示框分别对齐强化卡牌" src="assets/screens/hud-four-detail.png" width="1024" height="720" loading="lazy">
+                <span class="detail-note"><strong>沃格勒特的巫师帽</strong>第四张卡的提示</span>
                 <span class="zoom"><svg aria-hidden="true" class="icon"><use href="#expand"/></svg></span>
               </a>
-              <figcaption><svg aria-hidden="true" class="icon"><use href="#display"/></svg><span>模拟对局 · 选卡浮窗</span><a href="assets/screens/hud-four-detail.png" target="_blank" rel="noopener">大图<svg aria-hidden="true" class="icon"><use href="#external"/></svg></a></figcaption>
+              <figcaption><svg aria-hidden="true" class="icon"><use href="#display"/></svg><span>模拟对局 · 选卡浮窗</span><a href="assets/screens/hud-four-detail.png" target="_blank" rel="noopener">原图<svg aria-hidden="true" class="icon"><use href="#external"/></svg></a></figcaption>
             </figure>
           </div>
         </div>
         <div class="scene" id="hero" aria-labelledby="tab-hero">
           <div class="scene-copy">
-            <p class="number">02 <span></span> 英雄图鉴</p>
             <h3>从熟悉的英雄查起</h3>
-            <p>输入「卡牌」就能找到崔斯特。先看核心装备，再按品阶查强化。按 <kbd>Ctrl</kbd> + <kbd>K</kbd> 也能直接搜装备和强化。</p>
+            <div class="examples" aria-live="polite">
+              <p>按 <kbd>Ctrl</kbd> + <kbd>K</kbd> 搜「卡牌」，打开崔斯特的攻略。先看核心装备的购买顺序，再往下找常用强化。</p>
+              <p>棱彩、黄金、白银分三列展示。抽到棱彩时，直接看左边一列，就能找到「回响施放」和「回归基本功」。</p>
+            </div>
             <div class="switches" role="group" aria-label="选择英雄图鉴截图">
               <a href="#shot-overview">英雄概览</a>
               <a href="#shot-guide">强化排名</a>
             </div>
           </div>
           <div class="shots">
-            <figure id="shot-overview" class="shot">
+            <figure id="shot-overview" data-detail="核心装备" class="shot">
               <a class="enlarge" href="assets/screens/overview.png" aria-label="放大查看英雄概览截图">
                 <img alt="崔斯特的核心出装顺序和各品阶强化优选" src="assets/screens/overview.png" width="1440" height="900" loading="lazy">
+                <span class="detail-note"><strong>卢登的回声 → 灭世者的死亡之帽</strong>前两件核心装备</span>
                 <span class="zoom"><svg aria-hidden="true" class="icon"><use href="#expand"/></svg></span>
               </a>
-              <figcaption><svg aria-hidden="true" class="icon"><use href="#display"/></svg><span>英雄攻略 · 概览</span><a href="assets/screens/overview.png" target="_blank" rel="noopener">大图<svg aria-hidden="true" class="icon"><use href="#external"/></svg></a></figcaption>
+              <figcaption><svg aria-hidden="true" class="icon"><use href="#display"/></svg><span>英雄攻略 · 概览</span><a href="assets/screens/overview.png" target="_blank" rel="noopener">原图<svg aria-hidden="true" class="icon"><use href="#external"/></svg></a></figcaption>
             </figure>
-            <figure id="shot-guide" class="shot">
+            <figure id="shot-guide" data-detail="棱彩强化" class="shot">
               <a class="enlarge" href="assets/screens/guide.png" aria-label="放大查看强化排名截图">
                 <img alt="崔斯特的棱彩、黄金和白银强化排名" src="assets/screens/guide.png" width="1440" height="900" loading="lazy">
+                <span class="detail-note"><strong>回响施放、回归基本功</strong>棱彩强化</span>
                 <span class="zoom"><svg aria-hidden="true" class="icon"><use href="#expand"/></svg></span>
               </a>
-              <figcaption><svg aria-hidden="true" class="icon"><use href="#display"/></svg><span>英雄攻略 · 强化排名</span><a href="assets/screens/guide.png" target="_blank" rel="noopener">大图<svg aria-hidden="true" class="icon"><use href="#external"/></svg></a></figcaption>
+              <figcaption><svg aria-hidden="true" class="icon"><use href="#display"/></svg><span>英雄攻略 · 强化排名</span><a href="assets/screens/guide.png" target="_blank" rel="noopener">原图<svg aria-hidden="true" class="icon"><use href="#external"/></svg></a></figcaption>
             </figure>
           </div>
         </div>
         <div class="scene" id="combo" aria-labelledby="tab-combo">
           <div class="scene-copy">
-            <p class="number">03 <span></span> 强化联动</p>
             <h3>下一张，和谁搭？</h3>
-            <p>选了「回归基本功」，就会排除依赖大招的强化。导入兼容扩展后，点「看依据」还能分开核对双卡、三卡的场次。</p>
+            <div class="examples" aria-live="polite">
+              <p>把「缩小引擎」和「循环往复」放进已选栏。基础版会排除明确冲突，再列出艾希的第三张候选。</p>
+              <p>导入扩展后，点「看依据」。同一组强化的双卡和三卡记录分行显示，方便分清样本大小和来源。</p>
+            </div>
             <div class="switches" role="group" aria-label="选择强化联动截图">
               <a href="#shot-base-links">基础数据</a>
               <a href="#shot-evidence">组合依据</a>
             </div>
           </div>
           <div class="shots">
-            <figure id="shot-base-links" class="shot">
+            <figure id="shot-base-links" data-detail="已选强化" class="shot">
               <a class="enlarge" href="assets/screens/base-links.png" aria-label="放大查看基础数据截图">
                 <img alt="艾希选择缩小引擎和循环往复后，联动查询按国服单卡记录列出候选" src="assets/screens/base-links.png" width="1440" height="900" loading="lazy">
+                <span class="detail-note"><strong>缩小引擎 + 循环往复</strong>已选两张强化</span>
                 <span class="zoom"><svg aria-hidden="true" class="icon"><use href="#expand"/></svg></span>
               </a>
-              <figcaption><svg aria-hidden="true" class="icon"><use href="#display"/></svg><span>图鉴 · 基础数据</span><a href="assets/screens/base-links.png" target="_blank" rel="noopener">大图<svg aria-hidden="true" class="icon"><use href="#external"/></svg></a></figcaption>
+              <figcaption><svg aria-hidden="true" class="icon"><use href="#display"/></svg><span>图鉴 · 基础数据</span><a href="assets/screens/base-links.png" target="_blank" rel="noopener">原图<svg aria-hidden="true" class="icon"><use href="#external"/></svg></a></figcaption>
             </figure>
-            <figure id="shot-evidence" class="shot">
+            <figure id="shot-evidence" data-detail="样本场次" class="shot">
               <a class="enlarge" href="assets/screens/evidence.png" aria-label="放大查看组合依据截图">
                 <img alt="大法师的三卡和双卡数据分行显示，标出来源与样本数" src="assets/screens/evidence.png" width="1440" height="900" loading="lazy">
+                <span class="detail-note"><strong>三卡同时匹配 405 场</strong>双卡场次单独列出</span>
                 <span class="zoom"><svg aria-hidden="true" class="icon"><use href="#expand"/></svg></span>
               </a>
-              <figcaption><svg aria-hidden="true" class="icon"><use href="#display"/></svg><span>图鉴 · 本地扩展示例</span><a href="assets/screens/evidence.png" target="_blank" rel="noopener">大图<svg aria-hidden="true" class="icon"><use href="#external"/></svg></a></figcaption>
+              <figcaption><svg aria-hidden="true" class="icon"><use href="#display"/></svg><span>图鉴 · 本地扩展示例</span><a href="assets/screens/evidence.png" target="_blank" rel="noopener">原图<svg aria-hidden="true" class="icon"><use href="#external"/></svg></a></figcaption>
             </figure>
           </div>
         </div>
         <div class="scene" id="items" aria-labelledby="tab-items">
           <div class="scene-copy">
-            <p class="number">04 <span></span> 泉水出装</p>
             <h3>回泉水，下一件买什么？</h3>
-            <p>根据手里的金币和已有散件，看看现在能合成哪件装备。图鉴还会标出哪些装备常在同一局出现。</p>
+            <div class="examples" aria-live="polite">
+              <p>带着 2,400 金币回泉水，这局刚好能合成「帝国指令」。浮窗会对照已有散件，算出还要付多少金币。</p>
+              <p>想知道「帝国指令」常和什么一起出？在成型参考里看两件套和三件套。这里记录的是共同持有的装备。</p>
+            </div>
             <div class="switches" role="group" aria-label="选择泉水出装截图">
               <a href="#shot-hud-formation">泉水浮窗</a>
               <a href="#shot-formation">成型参考</a>
             </div>
           </div>
           <div class="shots">
-            <figure id="shot-hud-formation" class="shot fountain">
+            <figure id="shot-hud-formation" data-detail="合成费用" class="shot fountain">
               <a class="enlarge" href="assets/screens/hud-formation.png" aria-label="放大查看泉水浮窗截图">
                 <img alt="泉水浮窗显示已有装备、持有金币和建议合成的帝国指令" src="assets/screens/hud-formation.png" width="1024" height="720" loading="lazy">
+                <span class="detail-note"><strong>帝国指令</strong>还需 2,400 金币</span>
                 <span class="zoom"><svg aria-hidden="true" class="icon"><use href="#expand"/></svg></span>
               </a>
-              <figcaption><svg aria-hidden="true" class="icon"><use href="#display"/></svg><span>模拟对局 · 扩展示例</span><a href="assets/screens/hud-formation.png" target="_blank" rel="noopener">大图<svg aria-hidden="true" class="icon"><use href="#external"/></svg></a></figcaption>
+              <figcaption><svg aria-hidden="true" class="icon"><use href="#display"/></svg><span>模拟对局 · 扩展示例</span><a href="assets/screens/hud-formation.png" target="_blank" rel="noopener">原图<svg aria-hidden="true" class="icon"><use href="#external"/></svg></a></figcaption>
             </figure>
-            <figure id="shot-formation" class="shot">
+            <figure id="shot-formation" data-detail="装备组合" class="shot">
               <a class="enlarge" href="assets/screens/formation.png" aria-label="放大查看成型参考截图">
                 <img alt="艾希成型参考显示双卡搭配的两件套和三件套装备记录" src="assets/screens/formation.png" width="1440" height="900" loading="lazy">
+                <span class="detail-note"><strong>残疫 + 帝国指令</strong>同局持有的两件套</span>
                 <span class="zoom"><svg aria-hidden="true" class="icon"><use href="#expand"/></svg></span>
               </a>
-              <figcaption><svg aria-hidden="true" class="icon"><use href="#display"/></svg><span>图鉴 · 本地扩展示例</span><a href="assets/screens/formation.png" target="_blank" rel="noopener">大图<svg aria-hidden="true" class="icon"><use href="#external"/></svg></a></figcaption>
+              <figcaption><svg aria-hidden="true" class="icon"><use href="#display"/></svg><span>图鉴 · 本地扩展示例</span><a href="assets/screens/formation.png" target="_blank" rel="noopener">原图<svg aria-hidden="true" class="icon"><use href="#external"/></svg></a></figcaption>
             </figure>
           </div>
         </div>
-        <p class="source-note">截自 Windows 客户端与内置模拟器，部分统计数值已隐藏。</p>
+        <p class="source-note">画面来自 Windows 客户端与内置模拟器。部分统计已隐藏，组合场次需导入本地扩展。</p>
       </div>
     </section>
     <section class="download" id="download" aria-labelledby="download-title">
@@ -237,6 +260,7 @@
           <div class="release-links">
             <a id="all-releases" href="https://github.com/OneB1ank/RimeDraft/releases" target="_blank" rel="noopener noreferrer">版本记录<svg aria-hidden="true" class="icon"><use href="#external"/></svg></a>
             <a id="checksums" href="https://github.com/OneB1ank/RimeDraft/releases/download/v0.2.0/SHA256SUMS.txt">下载校验文件<svg aria-hidden="true" class="icon"><use href="#shield"/></svg></a>
+            <a href="#verify">如何校验</a>
           </div>
         </div>
       </div>
@@ -256,12 +280,12 @@
             <p><span id="first-step">下载便携版和 SHA256SUMS.txt。</span>程序尚未签名，运行前请先<a href="#verify">核对校验值</a>。</p>
           </li>
           <li>
-            <h3>打开霜策，查一下常玩的英雄</h3>
-            <p>启动时会请求管理员权限。进入英雄攻略图鉴，按 <kbd>Ctrl</kbd> + <kbd>K</kbd> 搜索英雄、强化或装备。</p>
+            <h3>查找常玩的英雄</h3>
+            <p>启动时会请求管理员权限。进入<a href="#shot-overview">英雄攻略图鉴</a>，按 <kbd>Ctrl</kbd> + <kbd>K</kbd> 搜索英雄、强化或装备。</p>
           </li>
           <li>
-            <h3>调好浮窗，开始对局</h3>
-            <p>在「设置 → 原位 HUD」选择精简或详细模式，再把提示放到卡牌上方或下方。</p>
+            <h3>调整选卡浮窗</h3>
+            <p>在「设置 → 原位 HUD」选择精简或详细模式，再把提示放到<a href="#shot-hud-four-detail">卡牌上方</a>或下方。</p>
           </li>
         </ol>
       </div>
@@ -313,6 +337,7 @@
           <a href="https://github.com/OneB1ank/RimeDraft/blob/main/docs/data.md" target="_blank" rel="noopener noreferrer">数据说明</a>
           <a href="https://github.com/OneB1ank/RimeDraft/blob/main/NOTICE.md" target="_blank" rel="noopener noreferrer">来源与许可</a>
           <a href="https://github.com/OneB1ank/RimeDraft/issues" target="_blank" rel="noopener noreferrer">问题反馈</a>
+          <a class="to-top" href="#home" aria-label="返回顶部"><svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></a>
         </nav>
       </div>
       <p>霜策由 OneB1ank 独立维护，基于 HexBuddy 与 HexBuddy Plus 开发。与 Riot Games、腾讯无隶属关系。游戏名称和素材归相应权利人所有。</p>
