@@ -48,7 +48,6 @@ function activeSection(marker) {
   }, document.body);
 }
 function highlightSection() {
-  bar.classList.toggle('solid', scrollY > 25);
   const section = activeSection(bar.offsetHeight + 90);
   if (section === currentSection) return;
   currentSection = section;
@@ -65,8 +64,8 @@ const hero = one('.hero');
 const scenes = all('.portraits button');
 const descriptions = {
   ashe: one('.lead').textContent,
-  fate: '锁定英雄后，查核心出装和各品阶强化。',
-  ornn: '回到泉水，按手里的金币和散件看出装。'
+  fate: '锁定英雄，查核心出装和各品阶的强化。',
+  ornn: '回到泉水，看看手里的金币能补哪件装备。'
 };
 let activeScene = 0;
 const lead = one('.lead');
@@ -90,9 +89,14 @@ function selectScene(index) {
   one('.counter').style.setProperty('--progress', (activeScene + 1) / scenes.length * 100 + '%');
 }
 one('.chooser').hidden = false;
-all('.backdrop').forEach(image => { image.hidden = false; });
+one('.switch-prev').addEventListener('click', () => selectScene(activeScene - 1));
 scenes.forEach((button, index) => {
-  button.addEventListener('click', () => selectScene(index));
+  button.disabled = false;
+  // The expanded panel opens the same feature as the preview link.
+  button.addEventListener('click', () => {
+    if (index === activeScene) one('#tour').click();
+    else selectScene(index);
+  });
   button.addEventListener('keydown', event => {
     if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
     event.preventDefault();

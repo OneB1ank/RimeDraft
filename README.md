@@ -2,13 +2,13 @@
 
 [访问官网](https://oneb1ank.github.io/RimeDraft/) · [Windows 便携版](https://github.com/OneB1ank/RimeDraft/releases) · [客户端源码](https://github.com/OneB1ank/RimeDraft/tree/main)
 
-官网放在独立的 `gh-pages` 分支。GitHub Pages 从分支根目录发布，保留 `.nojekyll`。本地直接打开 `index.html` 即可预览。站点使用相对资源路径，兼容项目子路径，发布时无需打包。
+官网放在独立的 `gh-pages` 分支。GitHub Pages 从分支根目录发布，保留 `.nojekyll`。本地直接打开 `index.html` 即可预览。站点使用相对资源路径，兼容项目子路径，发布时无需打包。更新样式或脚本时，同步更新首页引用中对应的 `v` 参数，使用该文件 SHA-256 的前八位，避免旧缓存影响展示。
 
 ## 内容与交互
 
 - `index.html` 提供实机图集、下载、使用步骤与校验说明。禁用脚本后仍能访问这四组截图、GitHub 链接和问答。
-- `site.js` 处理场景切换、页内链接、实机预览和发布信息。首屏保留访客的选择，可以点击英雄头像、左右滑动或用方向键切换。「实机预览」会打开对应的选卡、图鉴或出装示例。
-- `site.css` 分别处理宽屏、平板、手机横屏与竖屏构图。替换原画时需要同时检查首屏、底部圆形头像和下载区的取景位置。
+- `site.js` 处理场景切换、页内链接、实机预览和发布信息。首屏并排展示三位英雄。选择艾希、崔斯特或奥恩会展开对应的实机局部，同时切换说明和预览入口。再次点选当前英雄或选择「实机预览」即可进入对应示例。支持左右滑动、左右方向键、Home 和 End。
+- `site.css` 分别处理宽屏、平板、手机横屏与竖屏构图。宽屏将英文标识分为两行，窄屏放在三联画上方。替换素材时，检查每位英雄在展开、收起两种状态下的脸部位置，并检查下载区取景。通过 CSS 中的 `--face` 和 `--offset` 调整人物位置。首屏小窗只裁切图集里的现有截图，更新截图时同步核对 `.sample` 的取景。
 - 四组功能可直接链接到 [局内选卡](https://oneb1ank.github.io/RimeDraft/#pick)、[英雄图鉴](https://oneb1ank.github.io/RimeDraft/#hero)、[强化联动](https://oneb1ank.github.io/RimeDraft/#combo) 和 [泉水出装](https://oneb1ank.github.io/RimeDraft/#items)。`#shot-evidence` 这类锚点可打开指定截图。
 - `assets/screens/` 来自 Windows 客户端及内置模拟器。网页展示版隐藏了强化百分比，保留样本数、功能名称与对应关系。更新时按[游戏政策](https://developer.riotgames.com/docs/lol#game-policy)检查缩略图、放大图和分享预览，核对图注与实际界面。请勿提交玩家信息、原始对局、扩展包和程序文件。
 
@@ -34,9 +34,11 @@
 | --- | --- |
 | `assets/rimedraft.svg` | [客户端标识](https://github.com/OneB1ank/RimeDraft/blob/main/desktop/rimedraft.svg) |
 | `assets/splash/` | Riot Games [Data Dragon](https://developer.riotgames.com/docs/lol#data-dragon) 的[艾希](https://ddragon.leagueoflegends.com/cdn/img/champion/splash/Ashe_0.jpg)、[崔斯特](https://ddragon.leagueoflegends.com/cdn/img/champion/splash/TwistedFate_0.jpg)和[奥恩](https://ddragon.leagueoflegends.com/cdn/img/champion/splash/Ornn_0.jpg)原画。页面通过 CSS 取景，保留原始 JPEG 文件 |
+| `assets/bigshoulders.woff2` | [Big Shoulders Display](https://fonts.google.com/specimen/Big+Shoulders+Display) 900 拉丁子集，[SIL OFL 1.1](assets/OFL-bigshoulders.txt) |
+| `assets/notosanssc.woff2` | [Noto Sans SC](https://fonts.google.com/noto/specimen/Noto+Sans+SC) 900 中文标题子集，[SIL OFL 1.1](assets/OFL-notosanssc.txt) |
 | `assets/notoserifsc.woff2` | [Noto Serif SC](https://fonts.google.com/noto/specimen/Noto+Serif+SC) 900 中文标题子集，[SIL OFL 1.1](assets/OFL-notoserifsc.txt) |
 | `assets/cinzel.woff2` | [Cinzel](https://fonts.google.com/specimen/Cinzel) 600 大写与数字子集，[SIL OFL 1.1](assets/OFL-cinzel.txt) |
 
-字体子集由 Google Fonts 提供，网页加载本地文件。增加标题文字或英文字符时，请核对字形覆盖范围。
+当前标题使用 Big Shoulders Display 和 Noto Sans SC。两款字体均由 Google Fonts 提供，页面只加载本站的 WOFF2 文件。旧版的两款衬线字体保留在仓库中，页面不再请求。增加标题文字或英文字符时，请核对字形覆盖范围。
 
 网站新增代码沿用项目的 [GPL-3.0-only](https://github.com/OneB1ank/RimeDraft/blob/main/LICENSE)。客户端基于 HexBuddy 与 HexBuddy Plus。国服基础统计来自 [czgreat/aramhex-data](https://github.com/czgreat/aramhex-data)，采用 [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/)。组合示例来自 ARAMKit、ARAMGG 和 ResG。游戏名称、美术、第三方统计和字体由各自权利人拥有，详见[来源与许可](https://github.com/OneB1ank/RimeDraft/blob/main/NOTICE.md)。霜策独立维护，与 Riot Games、腾讯无隶属关系。

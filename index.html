@@ -6,7 +6,7 @@
   <title>霜策 RimeDraft · 海克斯大乱斗助手</title>
   <meta name="description" content="霜策 RimeDraft 是免费的 Windows 海克斯大乱斗开源助手。选卡看搭配，查英雄攻略，回泉水看出装。浏览实机界面并获取便携版。">
   <meta name="referrer" content="no-referrer">
-  <meta name="theme-color" content="#07111d">
+  <meta name="theme-color" content="#0b111a">
   <meta name="color-scheme" content="dark">
   <link rel="canonical" href="https://oneb1ank.github.io/RimeDraft/">
   <meta property="og:title" content="霜策 RimeDraft · 海克斯大乱斗助手">
@@ -20,14 +20,19 @@
   <meta property="og:image:alt" content="霜策 RimeDraft 海克斯大乱斗助手 · 寒冰射手艾希">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="assets/rimedraft.svg" type="image/svg+xml">
-  <link rel="preload" href="assets/notoserifsc.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="site.css">
-  <script src="site.js" defer></script>
+  <link rel="preload" href="assets/bigshoulders.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/notosanssc.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="site.css?v=f8f5e85d">
+  <script src="site.js?v=593032f2" defer></script>
 </head>
 <body id="home">
   <a class="skip" href="#main">跳到正文</a>
   <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
     <defs>
+      <symbol id="mark" viewBox="12 9 41 45">
+        <path fill="currentColor" d="M13 19 25 10h16l11 11v5L37 37H25l-1-2 16-12-4-4H24v25L13 53Z"/>
+        <path fill="var(--gold)" d="m25 40 13-1 14 14H37Z"/>
+      </symbol>
       <symbol id="github" viewBox="0 0 24 24">
         <path fill="currentColor" stroke="none" d="M12 .7a11.6 11.6 0 0 0-3.67 22.6c.59.11.8-.25.8-.56v-2.17c-3.26.7-3.95-1.38-3.95-1.38-.53-1.35-1.3-1.71-1.3-1.71-1.06-.72.08-.71.08-.71 1.18.08 1.8 1.2 1.8 1.2 1.04 1.79 2.74 1.27 3.41.97.11-.76.41-1.27.74-1.56-2.6-.3-5.34-1.31-5.34-5.79 0-1.28.46-2.33 1.21-3.15-.12-.3-.52-1.49.12-3.11 0 0 .99-.32 3.21 1.2a11.2 11.2 0 0 1 5.84 0c2.23-1.52 3.21-1.2 3.21-1.2.64 1.62.24 2.81.12 3.11a4.52 4.52 0 0 1 1.21 3.15c0 4.5-2.74 5.49-5.35 5.78.42.36.8 1.08.8 2.18v3.19c0 .31.21.68.81.56A11.6 11.6 0 0 0 12 .7Z"/>
       </symbol>
@@ -51,65 +56,69 @@
   </svg>
   <header class="topbar">
     <div class="wrap bar">
-      <a class="brand" href="#home" aria-label="霜策 RimeDraft 首页"><img src="assets/rimedraft.svg" width="40" height="40" alt=""><b>霜策</b><span>RimeDraft</span></a>
+      <a class="brand" href="#home" aria-label="霜策 RimeDraft 首页"><svg aria-hidden="true"><use href="#mark"/></svg>霜策</a>
       <nav id="nav" aria-label="主导航">
-        <a href="#home" aria-current="location">首页<span lang="en" aria-hidden="true">HOME</span></a>
-        <a href="#preview">实机预览<span lang="en" aria-hidden="true">IN GAME</span></a>
-        <a href="#start">快速上手<span lang="en" aria-hidden="true">GUIDE</span></a>
-        <a href="#faq">常见问题<span lang="en" aria-hidden="true">FAQ</span></a>
+        <a href="#home" aria-current="location">首页</a>
+        <a href="#preview">实机预览</a>
+        <a href="#start">快速上手</a>
+        <a href="#faq">常见问题</a>
       </nav>
       <div class="tools">
         <a class="github" href="https://github.com/OneB1ank/RimeDraft" aria-label="GitHub 源码" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true" class="icon"><use href="#github"/></svg><span>GitHub</span><svg aria-hidden="true" class="icon"><use href="#external"/></svg></a>
-        <a class="button small" href="#download"><svg aria-hidden="true" class="icon"><use href="#download-icon"/></svg>下载助手</a>
+        <a class="button small" href="#download">下载助手<svg aria-hidden="true" class="icon"><use href="#download-icon"/></svg></a>
         <button id="toggle" class="icon-button" type="button" aria-controls="nav" aria-expanded="false" aria-label="打开导航" hidden><svg aria-hidden="true" class="icon"><use href="#menu"/></svg><svg aria-hidden="true" class="icon"><use href="#close"/></svg></button>
       </div>
     </div>
   </header>
   <main id="main">
     <section class="hero" aria-labelledby="title" data-scene="ashe">
-      <div class="backdrops" aria-hidden="true">
-        <img class="backdrop ashe" src="assets/splash/Ashe_0.jpg" alt="" width="1215" height="717" fetchpriority="high">
-        <img class="backdrop fate" src="assets/splash/TwistedFate_0.jpg" alt="" width="1215" height="717" fetchpriority="low" hidden>
-        <img class="backdrop ornn" src="assets/splash/Ornn_0.jpg" alt="" width="1215" height="717" fetchpriority="low" hidden>
+      <div class="stage">
+        <div class="wordmark" lang="en" aria-hidden="true">
+          <svg viewBox="0 0 181 90"><text y="85" textLength="181" lengthAdjust="spacingAndGlyphs">RIME</text></svg>
+          <svg viewBox="0 0 223 90"><text y="85" textLength="223" lengthAdjust="spacingAndGlyphs">DRAFT</text></svg>
+        </div>
+        <p id="scene-help" class="sr-only">选择英雄展开功能，再次选择可查看对应实机。也可以使用方向键左右切换。</p>
+        <div class="portraits" role="group" aria-label="展开功能场景" aria-describedby="scene-help">
+          <button type="button" disabled data-scene="ashe" data-demo="pick" aria-pressed="true" aria-label="艾希，局内选卡">
+            <span class="portrait"><img src="assets/splash/Ashe_0.jpg" alt="" width="1215" height="717" fetchpriority="high"></span>
+            <span class="sample" aria-hidden="true"><img src="assets/screens/hud-third.png" width="1024" height="720" alt=""></span>
+            <span class="scene-label">局内选卡<svg aria-hidden="true" class="icon"><use href="#arrow"/></svg></span>
+          </button>
+          <button type="button" disabled data-scene="fate" data-demo="hero" aria-pressed="false" aria-label="崔斯特，英雄图鉴">
+            <span class="portrait"><img src="assets/splash/TwistedFate_0.jpg" alt="" width="1215" height="717" fetchpriority="high"></span>
+            <span class="sample" aria-hidden="true"><img src="assets/screens/overview.png" width="1440" height="900" alt="" fetchpriority="low"></span>
+            <span class="scene-label">英雄图鉴<svg aria-hidden="true" class="icon"><use href="#arrow"/></svg></span>
+          </button>
+          <button type="button" disabled data-scene="ornn" data-demo="items" aria-pressed="false" aria-label="奥恩，泉水出装">
+            <span class="portrait"><img src="assets/splash/Ornn_0.jpg" alt="" width="1215" height="717"></span>
+            <span class="sample" aria-hidden="true"><img src="assets/screens/hud-formation.png" width="1024" height="720" alt="" fetchpriority="low"></span>
+            <span class="scene-label">泉水出装<svg aria-hidden="true" class="icon"><use href="#arrow"/></svg></span>
+          </button>
+        </div>
+        <div class="chooser" hidden>
+          <div class="counter" aria-hidden="true"><b>01</b><span></span>03</div>
+          <button type="button" class="icon-button switch-prev" aria-label="上一项功能"><svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></button>
+          <button type="button" class="icon-button switch-next" aria-label="下一项功能"><svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></button>
+        </div>
       </div>
       <div class="hero-content wrap">
         <div class="pitch">
-          <h1 id="title"><span class="name">霜策</span><span class="latin" lang="en">RimeDraft</span></h1>
-          <p class="hero-game">海克斯大乱斗助手</p>
-          <p class="lead" aria-live="polite" aria-atomic="true">选强化时，在卡牌上方查看搭配与冲突。</p>
+          <h1 id="title"><span class="name">霜策<span class="sr-only" lang="en"> RimeDraft</span></span>海克斯大乱斗助手</h1>
+          <p class="lead" aria-live="polite" aria-atomic="true">选强化时，直接在卡牌上方查看搭配与冲突。</p>
+        </div>
+        <div class="get">
           <div class="actions">
             <a class="button primary" id="quick-download" href="https://github.com/OneB1ank/RimeDraft/releases/download/v0.2.0/RimeDraft-Portable-0.2.0.exe" target="_blank" rel="noopener noreferrer"><svg class="icon" aria-hidden="true"><use href="#windows"/></svg>下载 Windows 版</a>
-            <a class="button outline" id="tour" href="#pick"><svg class="icon" aria-hidden="true"><use href="#display"/></svg>实机预览</a>
+            <a class="tour" id="tour" href="#pick">实机预览<svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></a>
           </div>
           <p class="support">免费开源 <i></i> Windows x64 <i></i> 免安装 <i></i> <a href="#download">下载说明</a></p>
-        </div>
-      </div>
-      <div class="hero-foot wrap">
-        <a class="discover" href="#preview"><span class="down"><svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></span><span>探索功能</span></a>
-        <div class="chooser" hidden>
-          <div class="counter" aria-hidden="true"><b>01</b><span></span>03</div>
-          <div class="portraits" role="group" aria-label="切换首页场景">
-            <button type="button" data-scene="ashe" data-demo="pick" aria-pressed="true" aria-label="艾希，局内选卡">
-              <span class="portrait"><span class="crop"><img src="assets/splash/Ashe_0.jpg" alt="" width="1215" height="717"></span></span><span>局内选卡</span>
-            </button>
-            <button type="button" data-scene="fate" data-demo="hero" aria-pressed="false" aria-label="崔斯特，英雄图鉴">
-              <span class="portrait"><span class="crop"><img src="assets/splash/TwistedFate_0.jpg" alt="" width="1215" height="717" fetchpriority="low"></span></span><span>英雄图鉴</span>
-            </button>
-            <button type="button" data-scene="ornn" data-demo="items" aria-pressed="false" aria-label="奥恩，泉水出装">
-              <span class="portrait"><span class="crop"><img src="assets/splash/Ornn_0.jpg" alt="" width="1215" height="717" fetchpriority="low"></span></span><span>泉水出装</span>
-            </button>
-          </div>
-          <button type="button" class="switch-next" aria-label="下一幕"><svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></button>
         </div>
       </div>
     </section>
     <section class="preview" id="preview" aria-labelledby="preview-title">
       <div class="wrap">
         <div class="section-title">
-          <div>
-            <p class="overline" lang="en"><span class="rule"></span>IN GAME<span class="rule"></span></p>
-            <h2 id="preview-title">实机预览</h2>
-          </div>
+          <h2 id="preview-title">实机预览</h2>
           <div class="tabs" aria-label="选择功能" role="group">
             <a href="#pick" id="tab-pick"><svg aria-hidden="true" class="icon"><use href="#cards"/></svg>局内选卡</a>
             <a href="#hero" id="tab-hero"><svg aria-hidden="true" class="icon"><use href="#chart"/></svg>英雄图鉴</a>
@@ -124,10 +133,10 @@
         </template>
         <div class="scene" id="pick" aria-labelledby="tab-pick">
           <div class="scene-copy">
-            <h3>选卡时，一眼看清搭配</h3>
+            <h3>下一张<br>怎么选？</h3>
             <div class="examples" aria-live="polite">
-              <p>每张卡上方都有对应的提示。已选「缩小引擎」时，导入扩展就能看到它和「大法师」一起出现过多少场。</p>
-              <p>遇到四选一，提示也会跟着排成四列。「沃格勒特的巫师帽」就在最右侧，对着卡牌看就行。</p>
+              <p>拿过「缩小引擎」，又刷出了「大法师」？卡牌上方会显示搭配提示。导入本地扩展后，还能看到这两张卡一起出现过多少场。</p>
+              <p>遇到四选一，提示会跟着排成四列。看最右边的「沃格勒特的巫师帽」，就能对照它上方的提示。</p>
             </div>
             <div class="switches" role="group" aria-label="选择局内选卡截图">
               <a href="#shot-hud-third">三选一</a>
@@ -155,7 +164,7 @@
         </div>
         <div class="scene" id="hero" aria-labelledby="tab-hero">
           <div class="scene-copy">
-            <h3>从熟悉的英雄查起</h3>
+            <h3>拿到卡牌<br>怎么出装？</h3>
             <div class="examples" aria-live="polite">
               <p>按 <kbd>Ctrl</kbd> + <kbd>K</kbd> 搜「卡牌」，打开崔斯特的攻略。先看核心装备的购买顺序，再往下找常用强化。</p>
               <p>棱彩、黄金、白银分三列展示。抽到棱彩时，直接看左边一列，就能找到「回响施放」和「回归基本功」。</p>
@@ -186,7 +195,7 @@
         </div>
         <div class="scene" id="combo" aria-labelledby="tab-combo">
           <div class="scene-copy">
-            <h3>下一张，和谁搭？</h3>
+            <h3>两张在手<br>第三张呢？</h3>
             <div class="examples" aria-live="polite">
               <p>把「缩小引擎」和「循环往复」放进已选栏。基础版会排除明确冲突，再列出艾希的第三张候选。</p>
               <p>导入扩展后，点「看依据」。同一组强化的双卡和三卡记录分行显示，方便分清样本大小和来源。</p>
@@ -217,10 +226,10 @@
         </div>
         <div class="scene" id="items" aria-labelledby="tab-items">
           <div class="scene-copy">
-            <h3>回泉水，下一件买什么？</h3>
+            <h3>回到泉水<br>能买什么？</h3>
             <div class="examples" aria-live="polite">
               <p>带着 2,400 金币回泉水，这局刚好能合成「帝国指令」。浮窗会对照已有散件，算出还要付多少金币。</p>
-              <p>想知道「帝国指令」常和什么一起出？在成型参考里看两件套和三件套。这里记录的是共同持有的装备。</p>
+              <p>「帝国指令」常和什么一起出？成型参考列出玩家同局持有的两件套和三件套，供你决定下一件装备。</p>
             </div>
             <div class="switches" role="group" aria-label="选择泉水出装截图">
               <a href="#shot-hud-formation">泉水浮窗</a>
@@ -246,13 +255,12 @@
             </figure>
           </div>
         </div>
-        <p class="source-note">画面来自 Windows 客户端与内置模拟器。部分统计已隐藏，组合场次需导入本地扩展。</p>
+        <p class="source-note">图鉴来自 Windows 客户端，选卡与泉水画面来自内置模拟器。部分统计已隐藏，组合场次需导入本地扩展。</p>
       </div>
     </section>
     <section class="download" id="download" aria-labelledby="download-title">
       <div class="wrap">
         <div class="build">
-          <p class="overline"><span class="rule"></span>DOWNLOAD</p>
           <h2 id="download-title">下载霜策</h2>
           <p class="platform"><svg aria-hidden="true" class="icon"><use href="#windows"/></svg>Windows x64 <i></i> 免安装 <span id="tag">v0.2.0</span></p>
           <p class="release-note" id="release-note" aria-live="polite">便携版 114.3 MiB · 未签名，运行前请核对 SHA-256 校验值。</p>
@@ -268,10 +276,7 @@
     <section id="start" class="start" aria-labelledby="start-title">
       <div class="wrap">
         <div class="section-title">
-          <div>
-            <p class="overline"><span class="rule"></span>GET STARTED</p>
-            <h2 id="start-title">快速上手</h2>
-          </div>
+          <h2 id="start-title">快速上手</h2>
           <a class="textlink" href="https://github.com/OneB1ank/RimeDraft#readme" target="_blank" rel="noopener noreferrer">阅读完整说明<svg aria-hidden="true" class="icon"><use href="#external"/></svg></a>
         </div>
         <ol class="steps">
@@ -292,7 +297,6 @@
     </section>
     <section class="faq wrap" id="faq" aria-labelledby="faq-title">
       <div>
-        <p class="overline"><span class="rule"></span>FAQ</p>
         <h2 id="faq-title">常见问题</h2>
         <a class="textlink" href="https://github.com/OneB1ank/RimeDraft/issues" target="_blank" rel="noopener noreferrer">反馈问题<svg aria-hidden="true" class="icon"><use href="#external"/></svg></a>
       </div>
@@ -331,7 +335,7 @@
   <footer>
     <div class="wrap">
       <div class="foot-nav">
-        <a class="brand" href="#home" aria-label="霜策 RimeDraft 首页"><img src="assets/rimedraft.svg" width="40" height="40" alt=""><b>霜策</b><span>RimeDraft</span></a>
+        <a class="brand" href="#home" aria-label="霜策 RimeDraft 首页"><svg aria-hidden="true"><use href="#mark"/></svg>霜策</a>
         <nav aria-label="项目链接">
           <a href="https://github.com/OneB1ank/RimeDraft" target="_blank" rel="noopener noreferrer">GitHub</a>
           <a href="https://github.com/OneB1ank/RimeDraft/blob/main/docs/data.md" target="_blank" rel="noopener noreferrer">数据说明</a>
