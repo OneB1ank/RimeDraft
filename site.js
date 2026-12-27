@@ -256,8 +256,15 @@ let slide = 0;
 const viewport = one('.view-image');
 const picture = one('#full-image');
 const zoom = one('#zoom');
-picture.addEventListener('load', () => { zoom.disabled = false; });
+// Keep focus on the zoom control while a new slide loads. Disabling the
+// focused button would send subsequent arrow keys outside the dialog.
+function syncZoomControl() {
+  zoom.setAttribute('aria-disabled', String(!picture.complete || !picture.naturalWidth));
+}
+picture.addEventListener('load', syncZoomControl);
+picture.addEventListener('error', syncZoomControl);
 function setZoom(isZoomed, x = .5, y = .5) {
+  if (isZoomed && zoom.getAttribute('aria-disabled') === 'true') return;
   viewport.classList.toggle('zoomed', isZoomed);
   zoom.setAttribute('aria-pressed', String(isZoomed));
   zoom.textContent = isZoomed ? '还原' : '放大';
@@ -319,7 +326,7 @@ function showSlide(index) {
   const original = one('img', shot);
   picture.src = original.src;
   picture.alt = original.alt;
-  zoom.disabled = !picture.complete;
+  syncZoomControl();
   one('#full').href = original.src;
   one('#view-title').textContent = one('a[aria-controls="' + shot.id + '"]').textContent;
   one('#view-caption').textContent = (slide + 1) + ' / ' + shots.length + '　' + one('figcaption span', shot).textContent;

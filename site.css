@@ -415,7 +415,8 @@ dialog::backdrop { background: #020712e6; backdrop-filter: blur(8px) }
 .dialog-top h3 { font-size: 17px; color: white }
 #full { gap: 4px; font-size: 14px }
 #zoom { margin-left: auto; padding: 5px 12px; border: 1px solid #7d92a0; font-size: 14px; color: var(--gold) }
-#zoom:hover { border-color: currentColor }
+#zoom[aria-disabled="true"] { cursor: default; color: #aebaca }
+#zoom[aria-disabled="false"]:hover { border-color: currentColor }
 #full-image { margin: auto; width: auto; max-height: calc(90dvh - 130px); object-fit: contain; cursor: zoom-in }
 .view-image { background: #070f1a; overflow: auto; overscroll-behavior: contain; max-height: calc(90dvh - 130px) }
 .view-image.zoomed { scrollbar-color: #597182 #071524 }
